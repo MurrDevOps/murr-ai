@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>murr AI — Личный ИИ-помощник</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --bg: #070908;
+      --sidebar-bg: #0B0E0D;
+      --bg-elevated: #101514;
+      --bg-surface: #171F1D;
+      --user-bubble: #142824;
+      --user-text: #E6F2EF;
+      --accent: #2F8476;
+      --accent-hover: #389A8A;
+      --accent-soft: #152925;
+      --accent-text: #7CD4C4;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #EEF4F2;
+      --text-muted: #849691;
+      --code-bg: #050706;
+      --danger: #E55B67;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #F6FAF9;
+      --sidebar-bg: #EFF6F4;
+      --bg-elevated: #FFFFFF;
+      --bg-surface: #E9F2F0;
+      --user-bubble: #DFF0EC;
+      --user-text: #152824;
+      --accent: #2C7A6E;
+      --accent-hover: #23655B;
+      --accent-soft: #E2F1EE;
+      --accent-text: #216359;
+      --border: #E0EBE8;
+      --border-strong: #C9DBD6;
+      --text: #151F1D;
+      --text-muted: #677975;
+      --code-bg: #EFF5F3;
+      --danger: #D94854;
+      --shadow: 0 8px 26px rgba(20, 48, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.55;
+      overflow: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .shell {
+      display: flex;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left sidebar (permanent on desktop, drawer on mobile) */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 40;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+      gap: 12px;
+      z-index: 50;
+      transition: transform 0.22s ease;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 8px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    button.danger {
+      background: rgba(229, 91, 103, 0.14);
+      border-color: rgba(229, 91, 103, 0.35);
+      color: var(--danger);
+    }
+
+    .new-dialog-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13.5px;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--bg-surface); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .side-section {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 6px 10px 0;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .history-item:hover { background: var(--bg-surface); }
+    .history-item.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .history-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .history-del {
+      padding: 2px 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      opacity: 0;
+    }
+    .history-item:hover .history-del { opacity: 1; }
+    .history-del:hover { color: var(--danger); background: transparent; }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .apk-link {
+      font-size: 12px;
+      color: var(--accent-text);
+      text-decoration: none;
+      padding: 4px 12px;
+      font-weight: 500;
+    }
+    .apk-link:hover { text-decoration: underline; }
+
+    /* Main right workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100dvh;
+      background: var(--bg);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      place-items: center;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .topbar-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .dot.off { background: #7c8a86; }
+
+    .win-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .win-btn:hover { color: var(--text); background: var(--bg-surface); }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 36px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .welcome {
+      margin: auto 0;
+      width: 100%;
+      max-width: 820px;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 10px 0;
+    }
+
+    .welcome h1 {
+      margin: 0;
+      font-size: clamp(28px, 3.6vw, 40px);
+      font-weight: 750;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+
+    .welcome-sub {
+      margin: -8px 0 0;
+      font-size: 15px;
+      color: var(--text-muted);
+      max-width: 520px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: -8px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .prompt-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      text-align: left;
+      box-shadow: var(--shadow);
+    }
+    .prompt-card:hover { border-color: var(--accent); background: var(--bg-surface); }
+    .prompt-card-icon { font-size: 17px; color: var(--accent-text); }
+    .prompt-card-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .prompt-card-sub { font-size: 12.5px; color: var(--text-muted); }
+
+    .resume-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      text-align: left;
+      width: 100%;
+    }
+    .resume-card:hover { border-color: var(--accent); background: var(--bg-surface); }
+
+    /* Chat messages */
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 860px;
+      width: 100%;
+      align-self: center;
+      animation: fadeIn 0.16s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg.user { align-items: flex-end; }
+    .msg.assistant { align-items: flex-start; }
+
+    .assistant-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .assistant-head strong { font-weight: 650; }
+    .assistant-head span { color: var(--text-muted); font-size: 12px; }
+
+    .bubble { word-wrap: break-word; overflow-wrap: anywhere; max-width: 100%; user-select: text; -webkit-user-select: text; }
+    .code-wrap { position: relative; margin: 10px 0; }
+    .code-wrap pre { margin: 0; padding-top: 32px; }
+    .code-copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      padding: 3px 9px;
+      font-size: 11px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .code-copy-btn:hover { color: var(--text); border-color: var(--accent); }
+    .msg-footer {
+      margin-top: 10px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .copy-msg-btn {
+      padding: 4px 10px;
+      font-size: 11.5px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .copy-msg-btn:hover { color: var(--text); border-color: var(--accent); }
+    .copy-msg-btn.copied, .code-copy-btn.copied { color: var(--accent-text); border-color: var(--accent); }
+    .msg.user .bubble {
+      max-width: 72%;
+      padding: 12px 16px;
+      border-radius: 18px 18px 6px 18px;
+      background: var(--user-bubble);
+      color: var(--user-text);
+      white-space: pre-wrap;
+    }
+    .msg.assistant .bubble { width: 100%; padding: 2px 0; color: var(--text); }
+    .bubble p { margin: 0 0 8px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .bubble pre {
+      margin: 10px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .bubble pre code { background: none; border: none; padding: 0; }
+    .bubble h1, .bubble h2, .bubble h3, .bubble h4 { margin: 12px 0 6px; font-weight: 650; line-height: 1.3; }
+    .bubble ul, .bubble ol { margin: 6px 0 10px; padding-left: 22px; }
+    .bubble li { margin: 3px 0; }
+    .bubble blockquote {
+      margin: 10px 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+    .bubble hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+    .bubble .katex-display { margin: 10px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+
+    .msg-meta {
+      margin-top: 10px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .streaming-cursor::after {
+      content: "▍";
+      display: inline-block;
+      margin-left: 2px;
+      color: var(--accent);
+      animation: blink 0.85s steps(2, start) infinite;
+    }
+    @keyframes blink { to { opacity: 0; } }
+
+    /* Bottom composer */
+    footer {
+      padding: 10px 36px 16px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .composer-card {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 10px 12px 10px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .composer-card:focus-within { border-color: var(--accent); }
+
+    .composer-card textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.45;
+      max-height: 160px;
+      padding: 4px 0;
+      outline: none;
+    }
+    .composer-card textarea::placeholder { color: var(--text-muted); }
+
+    .send-circle {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .footer-note {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Native Settings dialog */
+    dialog {
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 0;
+      width: min(520px, calc(100vw - 28px));
+      max-height: min(86dvh, 720px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    dialog:modal, dialog::backdrop { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(5px);
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dialog-head h1 { margin: 0; font-size: 16px; font-weight: 650; }
+
+    .dialog-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      max-height: calc(min(86dvh, 720px) - 122px);
+    }
+
+    .theme-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .theme-switch button { border: none; background: transparent; border-radius: 9px; padding: 8px; color: var(--text-muted); }
+    .theme-switch button.active { background: var(--accent); color: #fff; }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .field label strong { color: var(--text); font-weight: 600; }
+    .field textarea, .field select, .field input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .field input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .mesh-row { display: flex; gap: 8px; align-items: center; }
+    .worker-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .worker-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .worker-left { display: flex; align-items: center; gap: 8px; }
+    .cf-card {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .dialog-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: grid; }
+      header { padding: 12px 16px; }
+      main { padding: 20px 16px 12px; }
+      footer { padding: 10px 16px 14px; }
+    }
+    @media (max-width: 520px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+    <!-- Permanent left sidebar (Murr AI PC mockup) -->
+    <aside class="sidebar" id="sidebar" aria-label="Навигация и чаты">
+      <div class="brand-row">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/>
+          <path d="M21 37C22.4 39.2 25.6 39.2 27 37" stroke="var(--sidebar-bg)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M40 31L41.5 34.8L45.3 36.3L41.5 37.8L40 41.6L38.5 37.8L34.7 36.3L38.5 34.8L40 31Z" fill="var(--sidebar-bg)"/>
+        </svg>
+        <div>
+          <div class="brand-title">murr AI</div>
+          <div class="brand-sub">Личный ИИ-помощник</div>
+        </div>
+      </div>
+
+      <button type="button" class="primary new-dialog-btn" id="reset-btn">+ Новый диалог</button>
+      <button type="button" class="nav-btn active" id="home-btn">🏠 Главная</button>
+
+      <div class="side-section">Сегодня</div>
+      <div class="history-list" id="history-list"></div>
+
+      <div class="sidebar-foot">
+        <div id="user-pill" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border);font-size:12.5px;">
+          <span id="user-pill-name" style="font-weight:600;color:var(--accent-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@user</span>
+          <button type="button" id="logout-btn" style="padding:3px 8px;font-size:11px;border-radius:7px;">Выйти</button>
+        </div>
+        <div style="padding:6px 10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border);font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;justify-content:space-between;">
+            <span>Веб-лимит</span>
+            <strong id="web-limit-text" style="color:var(--text);">0 / 1500 ток.</strong>
+          </div>
+          <div style="height:5px;border-radius:999px;background:var(--bg-surface);overflow:hidden;">
+            <div id="web-limit-bar" style="height:100%;width:0%;background:var(--accent);transition:width .3s ease;"></div>
+          </div>
+        </div>
+        <a href="/murr-AI.exe" class="apk-link">↓ Скачать murr AI (Windows EXE)</a>
+        <a href="/MeshWorker.apk" class="apk-link">↓ Скачать murr AI (Android APK)</a>
+        <div style="display:flex;align-items:center;gap:6px;width:100%;">
+          <button type="button" class="nav-btn" id="settings-btn" style="flex:1;width:auto;min-width:0;white-space:nowrap;">⚙ Настройки</button>
+          <button type="button" class="nav-btn" id="admin-panel-btn" title="Админ-панель: фидбэк и аккаунты" aria-label="Админ-панель" style="display:none;flex:0 0 36px;width:36px;height:36px;padding:0;justify-content:center;">👑</button>
+          <button type="button" class="nav-btn" id="feedback-btn" title="Обратная связь" aria-label="Обратная связь" style="flex:0 0 36px;width:36px;height:36px;padding:0;justify-content:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main right area -->
+    <div class="workspace">
+      <header>
+        <div class="header-left">
+          <button type="button" class="mobile-menu-btn" id="menu-btn" aria-label="Меню">☰</button>
+          <div class="topbar-title" id="topbar-title">murr AI</div>
+        </div>
+        <div class="header-right">
+          <span class="status-pill"><span class="dot"></span><span id="model-status">Рядом, когда нужно</span></span>
+          <button type="button" class="win-btn" id="fullscreen-btn" title="Во весь экран (F11)">⛶</button>
+        </div>
+      </header>
+
+      <main id="chat">
+        <div class="welcome" id="empty-state">
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/>
+            <path d="M21 37C22.4 39.2 25.6 39.2 27 37" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M40 31L41.5 34.8L45.3 36.3L41.5 37.8L40 41.6L38.5 37.8L34.7 36.3L38.5 34.8L40 31Z" fill="var(--bg)"/>
+          </svg>
+
+          <h1>Меньше рутины.<br>Больше идей.</h1>
+          <p class="welcome-sub">Спросите, придумайте, разберитесь. А я помогу найти простое решение.</p>
+
+          <div class="section-label">С чего начнём?</div>
+          <div class="cards-grid">
+            <button type="button" class="prompt-card chip" data-prompt="Помоги написать короткое и живое сообщение другу">
+              <span class="prompt-card-icon">✎</span>
+              <span class="prompt-card-title">Написать текст</span>
+              <span class="prompt-card-sub">От письма до поста</span>
+            </button>
+            <button type="button" class="prompt-card chip" data-prompt="Подкинь 5 необычных идей для пет-проекта">
+              <span class="prompt-card-icon">💡</span>
+              <span class="prompt-card-title">Найти идею</span>
+              <span class="prompt-card-sub">Свежий взгляд на всё</span>
+            </button>
+            <button type="button" class="prompt-card chip" data-prompt="Помоги спланировать неделю, чтобы всё успеть и не выгореть">
+              <span class="prompt-card-icon">🗓</span>
+              <span class="prompt-card-title">План на неделю</span>
+              <span class="prompt-card-sub">Спокойно и по делу</span>
+            </button>
+            <button type="button" class="prompt-card chip" data-prompt="Вычисли предел при x -> 0: (1 - cos(x)) / x^2">
+              <span class="prompt-card-icon">∑</span>
+              <span class="prompt-card-title">Решить задачу</span>
+              <span class="prompt-card-sub">С формулами и шагами</span>
+            </button>
+          </div>
+
+          <button type="button" class="resume-card" id="resume-card" style="display:none;">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+              <div style="width:36px;height:36px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;">💬</div>
+              <div style="min-width:0;">
+                <div id="resume-title" style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Последний диалог</div>
+                <div style="font-size:12px;color:var(--text-muted);">Продолжить последний диалог</div>
+              </div>
+            </div>
+            <span style="color:var(--text-muted);font-size:17px;">→</span>
+          </button>
+        </div>
+      </main>
+
+      <footer>
+        <div id="attach-chips" style="display:none;flex-wrap:wrap;gap:6px;max-width:820px;width:100%;margin:0 auto 6px;"></div>
+        <form class="composer-card" id="composer">
+          <input type="file" id="file-input" multiple accept=".txt,.md,.py,.js,.ts,.tsx,.jsx,.json,.csv,.log,.html,.css,.xml,.yaml,.yml,.sql,.kt,.java,.c,.cpp,.h,.hpp,.go,.rs,.sh,.bat,.ps1,.ini,.cfg,.toml,.env" hidden>
+          <button type="button" id="attach-btn" title="Прикрепить файл или код" aria-label="Прикрепить файл" style="flex:0 0 34px;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-muted);display:grid;place-items:center;cursor:pointer;padding:0;font-size:16px;">📎</button>
+          <textarea id="input" rows="1" placeholder="Спросите что угодно или прикрепите код/файл..." autofocus></textarea>
+          <button type="submit" class="primary send-circle" id="send-btn" aria-label="Отправить">↑</button>
+          <button type="button" class="danger send-circle" id="stop-btn" hidden aria-label="Стоп">■</button>
+        </form>
+        <div class="footer-note">ИИ может ошибаться. Важное лучше проверить.</div>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h1 id="settings-title">Настройки murr AI</h1>
+      <button type="button" id="close-settings">Закрыть</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label><span>Тема оформления</span></label>
+        <div class="theme-switch">
+          <button type="button" id="theme-light-btn">Светлая</button>
+          <button type="button" id="theme-dark-btn">Тёмная</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label><span>Пул памяти сети (VRAM + ОЗУ)</span><strong id="pool-nodes-badge">Узлов: 1</strong></label>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span style="font-size:12px;color:var(--text-muted);">Всего в пуле</span>
+            <strong id="pool-total-val" style="font-size:16px;color:var(--accent-text);">—</strong>
+          </div>
+          <div style="height:8px;border-radius:999px;background:var(--bg-surface);overflow:hidden;display:flex;">
+            <div id="pool-vram-bar" style="height:100%;background:var(--accent);width:100%;transition:width .3s ease;"></div>
+            <div id="pool-ram-bar" style="height:100%;background:#5B9BD5;width:0%;transition:width .3s ease;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+            <span>● VRAM: <strong id="pool-vram-val" style="color:var(--text);">—</strong></span>
+            <span>● ОЗУ: <strong id="pool-ram-val" style="color:var(--text);">—</strong></span>
+          </div>
+          <div id="pool-strategy-text" style="font-size:11.5px;color:var(--accent-text);"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bg-surface);border:1px solid var(--border);" id="admin-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong id="admin-role-badge" style="font-size:13px;color:var(--accent-text);">👑 Проверка прав...</strong>
+          <button type="button" id="vault-mode-btn" style="display:none;padding:5px 10px;font-size:11.5px;border-radius:8px;">⏸ Только логи/фидбэк (0% GPU)</button>
+        </div>
+        <div id="admin-desc-text" style="font-size:12px;color:var(--text-muted);">Управление сетью защищено ключом владельца (Ed25519).</div>
+        <div id="admin-key-row" style="display:none;gap:6px;">
+          <input id="admin-key-input" type="password" placeholder="Ключ владельца (murr_adm_...)" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);font-size:12.5px;">
+          <button type="button" id="admin-login-btn" style="padding:7px 12px;font-size:12px;">Войти</button>
+        </div>
+      </div>
+
+      <div class="cf-card" id="cf-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="color:var(--accent-text);font-weight:600;">Cloudflare Tunnel (для телефона и ПК)</span>
+          <button type="button" id="cf-copy-btn" style="padding:3px 9px;font-size:11.5px;">Копировать</button>
+        </div>
+        <div id="cf-url-text" style="font-family:var(--mono);color:var(--text-muted);word-break:break-all;"></div>
+        <img id="cf-qr" alt="QR для телефона" style="width:128px;height:128px;border-radius:10px;background:#fff;padding:4px;align-self:center;">
+      </div>
+
+      <div class="field">
+        <label for="model-select"><span>Модель (GGUF из outputs/)</span></label>
+        <select id="model-select"></select>
+      </div>
+
+      <div class="field">
+        <label for="worker-input"><span>Меш-сеть: воркеры (VRAM / ОЗУ / узлы)</span><strong id="mesh-status"></strong></label>
+        <div class="mesh-row">
+          <input id="worker-input" type="text" placeholder="192.168.0.15:50052">
+          <button type="button" id="add-worker-btn">Добавить</button>
+        </div>
+        <div class="worker-list" id="worker-list"></div>
+      </div>
+
+      <div class="field">
+        <label for="sys-prompt"><span>Системный промпт (характер)</span></label>
+        <textarea id="sys-prompt"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="temp-range"><span>Температура</span><strong id="temp-val">0.8</strong></label>
+        <input id="temp-range" type="range" min="0.1" max="1.4" step="0.05" value="0.8">
+      </div>
+
+      <div class="field">
+        <label for="len-range"><span>Максимум токенов</span><strong id="len-val">1024</strong></label>
+        <input id="len-range" type="range" min="128" max="4096" step="128" value="1024">
+      </div>
+
+      <div class="field">
+        <label for="topp-range"><span>Top-p</span><strong id="topp-val">0.9</strong></label>
+        <input id="topp-range" type="range" min="0.5" max="1.0" step="0.05" value="0.9">
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" id="reset-sys-btn">Сбросить промпт</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="apply-mesh-btn">Применить сеть</button>
+        <button type="button" class="primary" id="save-settings">Готово</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="limit-dialog" closedby="any" aria-labelledby="limit-title">
+    <div class="dialog-head">
+      <h1 id="limit-title">Бесплатный веб-лимит исчерпан</h1>
+      <button type="button" id="close-limit-btn">Закрыть</button>
+    </div>
+    <div class="dialog-body" style="gap:14px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/>
+          <path d="M21 37C22.4 39.2 25.6 39.2 27 37" stroke="var(--bg-elevated)" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M40 31L41.5 34.8L45.3 36.3L41.5 37.8L40 41.6L38.5 37.8L34.7 36.3L38.5 34.8L40 31Z" fill="var(--bg-elevated)"/>
+        </svg>
+        <div>
+          <strong style="font-size:15.5px;">Общайтесь с murr AI без ограничений!</strong>
+          <div style="font-size:12.5px;color:var(--text-muted);">На сайте действует лимит, чтобы сеть оставалась быстрой для всех.</div>
+        </div>
+      </div>
+      <p style="margin:0;font-size:13.5px;color:var(--text);line-height:1.55;">
+        Скачайте приложение <strong>murr AI</strong> на компьютер или телефон — ваше устройство поделится небольшой частью свободной памяти и <strong>очень сильно поддержит развитие общей нейросети</strong>. Взамен вы получите <strong>полностью бесплатный и безлимитный доступ</strong> без ограничений по токенам.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="/murr-AI.exe" style="text-decoration:none;">
+          <button type="button" class="primary" style="width:100%;padding:12px;font-size:14px;">↓ Скачать murr AI для Windows (.exe)</button>
+        </a>
+        <a href="/MeshWorker.apk" style="text-decoration:none;">
+          <button type="button" style="width:100%;padding:12px;font-size:14px;">↓ Скачать murr AI для Android (.apk)</button>
+        </a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="feedback-dialog" closedby="any" aria-labelledby="feedback-title">
+    <div class="dialog-head">
+      <h1 id="feedback-title">Обратная связь</h1>
+      <button type="button" id="close-feedback-btn">Закрыть</button>
+    </div>
+    <div class="dialog-body" style="gap:12px;">
+      <p style="margin:0;font-size:13px;color:var(--text-muted);">Нашли баг, есть идея или пожелание по murr AI? Напишите нам — сообщение сохранится на сервере.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" id="fb-cats">
+        <button type="button" class="fb-cat active" data-cat="Идея" style="padding:5px 11px;font-size:12px;border-radius:999px;">Идея</button>
+        <button type="button" class="fb-cat" data-cat="Ошибка" style="padding:5px 11px;font-size:12px;border-radius:999px;">Ошибка</button>
+        <button type="button" class="fb-cat" data-cat="Скорость" style="padding:5px 11px;font-size:12px;border-radius:999px;">Скорость</button>
+        <button type="button" class="fb-cat" data-cat="Другое" style="padding:5px 11px;font-size:12px;border-radius:999px;">Другое</button>
+      </div>
+      <div class="field">
+        <label for="fb-contact">Контакт (необязательно)</label>
+        <input id="fb-contact" type="text" placeholder="Telegram, имя или email" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text);font-family:inherit;font-size:13.5px;">
+      </div>
+      <div class="field">
+        <label for="fb-message">Сообщение</label>
+        <textarea id="fb-message" rows="4" placeholder="Опишите ваш отзыв или проблему..." style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text);font-family:inherit;font-size:13.5px;resize:vertical;"></textarea>
+      </div>
+      <div id="fb-status" style="font-size:12.5px;color:var(--accent-text);min-height:18px;"></div>
+      <div class="dialog-actions">
+        <button type="button" class="primary" id="send-feedback-btn" style="width:100%;padding:11px;">Отправить отзыв</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="admin-dialog" closedby="any" aria-labelledby="admin-dialog-title" style="width:min(680px,95vw);">
+    <div class="dialog-head">
+      <h1 id="admin-dialog-title">👑 Админ-панель murr AI</h1>
+      <button type="button" id="close-admin-dialog">Закрыть</button>
+    </div>
+    <div class="dialog-body" style="gap:12px;">
+      <div id="admin-stats-bar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:11px;color:var(--text-muted);">Аккаунтов</div>
+          <strong id="adm-stat-users" style="font-size:18px;color:var(--accent-text);">0</strong>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:11px;color:var(--text-muted);">Чатов в логах</div>
+          <strong id="adm-stat-chats" style="font-size:18px;">0</strong>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:11px;color:var(--text-muted);">Отзывов</div>
+          <strong id="adm-stat-fb" style="font-size:18px;">0</strong>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" id="adm-tab-fb" class="primary" style="flex:1;padding:8px;">💬 Фидбэк</button>
+        <button type="button" id="adm-tab-users" style="flex:1;padding:8px;">👥 Аккаунты</button>
+        <button type="button" id="adm-refresh-btn" style="padding:8px 12px;" title="Обновить">↻</button>
+      </div>
+      <div id="adm-fb-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="adm-users-list" style="display:none;max-height:360px;overflow-y:auto;flex-direction:column;gap:8px;"></div>
+    </div>
+  </dialog>
+
+  <div id="auth-overlay" style="display:none;position:fixed;inset:0;z-index:200;background:var(--bg);align-items:center;justify-content:center;padding:20px;">
+    <div style="width:min(390px,100%);background:var(--bg-elevated);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/>
+          <path d="M21 37C22.4 39.2 25.6 39.2 27 37" stroke="var(--bg-elevated)" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M40 31L41.5 34.8L45.3 36.3L41.5 37.8L40 41.6L38.5 37.8L34.7 36.3L38.5 34.8L40 31Z" fill="var(--bg-elevated)"/>
+        </svg>
+        <div>
+          <div style="font-size:19px;font-weight:700;">murr AI</div>
+          <div style="font-size:12.5px;color:var(--text-muted);">Личный аккаунт и история чатов</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg-surface);padding:4px;border-radius:12px;">
+        <button type="button" id="auth-tab-login" style="border:none;border-radius:9px;padding:8px;font-weight:600;background:var(--accent);color:#fff;">Вход</button>
+        <button type="button" id="auth-tab-reg" style="border:none;border-radius:9px;padding:8px;font-weight:600;background:transparent;color:var(--text-muted);">Регистрация</button>
+      </div>
+      <div class="field">
+        <label for="auth-username">Никнейм</label>
+        <input id="auth-username" type="text" autocomplete="username" placeholder="Придумайте или введите ник" style="width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text);font-size:14px;">
+      </div>
+      <div class="field">
+        <label for="auth-password">Пароль</label>
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="Минимум 4 символа" style="width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text);font-size:14px;">
+      </div>
+      <div id="auth-error" style="font-size:12.5px;color:var(--danger);min-height:18px;"></div>
+      <button type="button" class="primary" id="auth-submit-btn" style="width:100%;padding:12px;font-size:14.5px;">Войти</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "murr_ai_chats_v1";
+    const THEME_KEY = "murr_ai_theme";
+    const SYS_PROMPT_KEY = "murr_ai_sys_prompt";
+    const WEB_TOKENS_KEY = "murr_ai_web_tokens_v1";
+    const WEB_TOKEN_LIMIT = 1500;
+
+    const chatEl = document.getElementById("chat");
+    const emptyEl = document.getElementById("empty-state");
+    const topbarTitle = document.getElementById("topbar-title");
+    const resumeCard = document.getElementById("resume-card");
+    const resumeTitle = document.getElementById("resume-title");
+    const formEl = document.getElementById("composer");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const homeBtn = document.getElementById("home-btn");
+    const settingsBtn = document.getElementById("settings-btn");
+    const dialogEl = document.getElementById("settings-dialog");
+    const limitDialogEl = document.getElementById("limit-dialog");
+    const closeLimitBtn = document.getElementById("close-limit-btn");
+    const webLimitText = document.getElementById("web-limit-text");
+    const webLimitBar = document.getElementById("web-limit-bar");
+    const closeSettingsBtn = document.getElementById("close-settings");
+    const saveSettingsBtn = document.getElementById("save-settings");
+    const resetSysBtn = document.getElementById("reset-sys-btn");
+    const sysPromptEl = document.getElementById("sys-prompt");
+    const tempRange = document.getElementById("temp-range");
+    const lenRange = document.getElementById("len-range");
+    const toppRange = document.getElementById("topp-range");
+    const tempVal = document.getElementById("temp-val");
+    const lenVal = document.getElementById("len-val");
+    const toppVal = document.getElementById("topp-val");
+
+    const menuBtn = document.getElementById("menu-btn");
+    const sidebarEl = document.getElementById("sidebar");
+    const drawerBackdrop = document.getElementById("drawer-backdrop");
+    const historyListEl = document.getElementById("history-list");
+
+    const themeLightBtn = document.getElementById("theme-light-btn");
+    const themeDarkBtn = document.getElementById("theme-dark-btn");
+
+    const modelSelect = document.getElementById("model-select");
+    const workerInput = document.getElementById("worker-input");
+    const addWorkerBtn = document.getElementById("add-worker-btn");
+    const workerListEl = document.getElementById("worker-list");
+    const applyMeshBtn = document.getElementById("apply-mesh-btn");
+    const meshStatusEl = document.getElementById("mesh-status");
+    const cfBox = document.getElementById("cf-box");
+    const cfUrlText = document.getElementById("cf-url-text");
+    const cfQr = document.getElementById("cf-qr");
+    const cfCopyBtn = document.getElementById("cf-copy-btn");
+
+    let messages = [];
+    let savedChats = [];
+    let currentChatId = null;
+    let defaultSystem = "";
+    let abortController = null;
+    let meshWorkers = [];
+    let currentCfUrl = "";
+
+    function applyTheme(theme) {
+      const t = theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem(THEME_KEY, t);
+      themeLightBtn.classList.toggle("active", t === "light");
+      themeDarkBtn.classList.toggle("active", t === "dark");
+    }
+
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    themeLightBtn.addEventListener("click", () => applyTheme("light"));
+    themeDarkBtn.addEventListener("click", () => applyTheme("dark"));
+
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e, d) => {
+        const r = d.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialogEl.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dialogEl); });
+      dialogEl.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e, dialogEl)) dialogEl.close(); });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderMath(expr, displayMode) {
+      if (window.katex) {
+        try { return window.katex.renderToString(expr.trim(), { displayMode, throwOnError: false }); } catch (_) {}
+      }
+      return displayMode ? `<pre><code>${escapeHtml(expr.trim())}</code></pre>` : `<code>${escapeHtml(expr.trim())}</code>`;
+    }
+
+    function formatInline(raw) {
+      const tokens = [];
+      const stash = (html) => { const key = `\u0000${tokens.length}\u0000`; tokens.push(html); return key; };
+      let s = raw
+        .replace(/`([^`]+)`/g, (_, c) => stash(`<code>${escapeHtml(c)}</code>`))
+        .replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => stash(renderMath(m, false)))
+        .replace(/\$([^\n$]+?)\$/g, (_, m) => stash(renderMath(m, false)));
+      s = escapeHtml(s)
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      return s.replace(/\u0000(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+    }
+
+    function copyTextToClipboard(text, btn) {
+      const done = () => {
+        if (!btn) return;
+        const orig = btn.dataset.orig || btn.textContent;
+        btn.dataset.orig = orig;
+        btn.textContent = "✓ Скопировано";
+        btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove("copied"); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+      if (cb) cb();
+    }
+
+    function renderText(text) {
+      const blocks = [];
+      const stashBlock = (html) => { const key = `\u0001${blocks.length}\u0001`; blocks.push(html); return `\n${key}\n`; };
+      let src = text
+        .replace(/```([\s\S]*?)```/g, (_, code) => {
+          const clean = code.replace(/^[a-zA-Z0-9_-]+\n/, "");
+          return stashBlock(`<div class="code-wrap"><button type="button" class="code-copy-btn">⧉ Копировать код</button><pre><code>${escapeHtml(clean)}</code></pre></div>`);
+        })
+        .replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashBlock(renderMath(m, true)))
+        .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stashBlock(renderMath(m, true)));
+
+      const lines = src.split("\n");
+      const out = [];
+      let listType = null;
+      const closeList = () => { if (listType) { out.push(`</${listType}>`); listType = null; } };
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        const blockMatch = trimmed.match(/^\u0001(\d+)\u0001$/);
+        if (blockMatch) { closeList(); out.push(blocks[Number(blockMatch[1])]); continue; }
+        if (!trimmed) { closeList(); continue; }
+        const hMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+        if (hMatch) { closeList(); out.push(`<h${hMatch[1].length}>${formatInline(hMatch[2])}</h${hMatch[1].length}>`); continue; }
+        if (/^---+$/.test(trimmed)) { closeList(); out.push("<hr>"); continue; }
+        const bqMatch = trimmed.match(/^>\s?(.*)$/);
+        if (bqMatch) { closeList(); out.push(`<blockquote>${formatInline(bqMatch[1])}</blockquote>`); continue; }
+        const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+        if (ulMatch) { if (listType !== "ul") { closeList(); out.push("<ul>"); listType = "ul"; } out.push(`<li>${formatInline(ulMatch[1])}</li>`); continue; }
+        const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+        if (olMatch) { if (listType !== "ol") { closeList(); out.push("<ol>"); listType = "ol"; } out.push(`<li>${formatInline(olMatch[1])}</li>`); continue; }
+        closeList();
+        out.push(`<p>${formatInline(line)}</p>`);
+      }
+      closeList();
+      return out.join("");
+    }
+
+    const CAT_MINI_SVG = `<svg width="20" height="20" viewBox="0 0 64 64" fill="none"><path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/><circle cx="24" cy="36" r="2.5" fill="var(--bg)"/><circle cx="40" cy="36" r="2.5" fill="var(--bg)"/></svg>`;
+
+    function appendMessage(role, content, streaming = false) {
+      emptyEl.style.display = "none";
+      const row = document.createElement("div");
+      row.className = `msg ${role}`;
+      if (role === "assistant") {
+        const head = document.createElement("div");
+        head.className = "assistant-head";
+        head.innerHTML = `${CAT_MINI_SVG}<strong>murr AI</strong><span>· На вашей стороне</span>`;
+        row.appendChild(head);
+      }
+      const bubble = document.createElement("div");
+      bubble.className = "bubble" + (streaming ? " streaming-cursor" : "");
+      bubble.innerHTML = content ? renderText(content) : "";
+      row.appendChild(bubble);
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return bubble;
+    }
+
+    function attachAssistantFooter(bubble, rawText, metaText) {
+      bubble.dataset.raw = rawText || "";
+      let foot = bubble.parentElement.querySelector(".msg-footer");
+      if (!foot) {
+        foot = document.createElement("div");
+        foot.className = "msg-footer";
+        bubble.parentElement.appendChild(foot);
+      }
+      foot.innerHTML = "";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-msg-btn";
+      copyBtn.textContent = "⧉ Копировать";
+      copyBtn.addEventListener("click", () => copyTextToClipboard(bubble.dataset.raw || bubble.innerText, copyBtn));
+      foot.appendChild(copyBtn);
+      if (metaText) {
+        const metaEl = document.createElement("span");
+        metaEl.style.fontSize = "11.5px";
+        metaEl.style.color = "var(--text-muted)";
+        metaEl.textContent = metaText;
+        foot.appendChild(metaEl);
+      }
+    }
+
+    chatEl.addEventListener("click", (e) => {
+      const codeBtn = e.target.closest(".code-copy-btn");
+      if (codeBtn) {
+        const codeEl = codeBtn.parentElement.querySelector("code");
+        if (codeEl) copyTextToClipboard(codeEl.textContent || "", codeBtn);
+      }
+    });
+
+    function setGenerating(active) {
+      sendBtn.hidden = active;
+      stopBtn.hidden = !active;
+      inputEl.disabled = active;
+    }
+
+    function getWebTokensUsed() {
+      return Math.max(0, parseInt(localStorage.getItem(WEB_TOKENS_KEY) || "0", 10) || 0);
+    }
+
+    function addWebTokensUsed(n) {
+      const next = getWebTokensUsed() + Math.max(0, n || 0);
+      localStorage.setItem(WEB_TOKENS_KEY, String(next));
+      renderWebLimit();
+      return next;
+    }
+
+    function renderWebLimit() {
+      const used = getWebTokensUsed();
+      const pct = Math.min(100, Math.round((used / WEB_TOKEN_LIMIT) * 100));
+      webLimitText.textContent = `${used} / ${WEB_TOKEN_LIMIT} ток.`;
+      webLimitBar.style.width = `${pct}%`;
+      webLimitBar.style.background = used >= WEB_TOKEN_LIMIT ? "var(--danger)" : "var(--accent)";
+    }
+
+    let attachedFiles = [];
+    const fileInputEl = document.getElementById("file-input");
+    const attachBtnEl = document.getElementById("attach-btn");
+    const attachChipsEl = document.getElementById("attach-chips");
+
+    function renderAttachChips() {
+      attachChipsEl.innerHTML = "";
+      if (!attachedFiles.length) {
+        attachChipsEl.style.display = "none";
+        return;
+      }
+      attachChipsEl.style.display = "flex";
+      attachedFiles.forEach((f, idx) => {
+        const chip = document.createElement("span");
+        chip.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:var(--bg-elevated);border:1px solid var(--border);font-size:12px;color:var(--text);";
+        chip.innerHTML = `<span>📄 ${escapeHtml(f.name)} (${Math.max(1, Math.round(f.content.length / 1024))} КБ)</span>`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "✕";
+        rm.style.cssText = "border:none;background:none;color:var(--text-muted);cursor:pointer;padding:0 2px;font-size:12px;";
+        rm.onclick = () => { attachedFiles.splice(idx, 1); renderAttachChips(); };
+        chip.appendChild(rm);
+        attachChipsEl.appendChild(chip);
+      });
+    }
+
+    attachBtnEl.addEventListener("click", () => fileInputEl.click());
+    fileInputEl.addEventListener("change", async () => {
+      const files = Array.from(fileInputEl.files || []).slice(0, 4);
+      for (const file of files) {
+        if (attachedFiles.length >= 4) break;
+        if (file.size > 250 * 1024) {
+          alert(`Файл "${file.name}" больше 250 КБ — выберите текстовый файл или фрагмент кода поменьше.`);
+          continue;
+        }
+        try {
+          const text = await file.text();
+          attachedFiles.push({ name: file.name, content: text.slice(0, 40000) });
+        } catch (_) {}
+      }
+      fileInputEl.value = "";
+      renderAttachChips();
+    });
+
+    async function sendMessage(text) {
+      let trimmed = text.trim();
+      if ((!trimmed && !attachedFiles.length) || abortController) return;
+      if (attachedFiles.length) {
+        const blocks = attachedFiles.map((f) => {
+          const ext = (f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          return `📎 Файл: \`${f.name}\`\n\`\`\`${ext}\n${f.content}\n\`\`\``;
+        }).join("\n\n");
+        trimmed = trimmed ? `${trimmed}\n\n${blocks}` : blocks;
+        attachedFiles = [];
+        renderAttachChips();
+      }
+      if (getWebTokensUsed() >= WEB_TOKEN_LIMIT) {
+        limitDialogEl.showModal();
+        return;
+      }
+      inputEl.value = "";
+      inputEl.style.height = "auto";
+      messages.push({ role: "user", content: trimmed });
+      appendMessage("user", trimmed);
+      const bubble = appendMessage("assistant", "", true);
+      setGenerating(true);
+
+      abortController = new AbortController();
+      let reply = "";
+      let chunkCount = 0;
+      let finalMeta = null;
+      const t0 = performance.now();
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages,
+            system_prompt: sysPromptEl.value,
+            temperature: parseFloat(tempRange.value),
+            max_new_tokens: parseInt(lenRange.value, 10),
+            top_p: parseFloat(toppRange.value),
+          }),
+          signal: abortController.signal,
+        });
+        if (!res.ok) {
+          let errMsg = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j.error) errMsg = j.error; } catch (_) {}
+          reply = `[Ошибка: ${errMsg}]`;
+          bubble.innerHTML = renderText(reply);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const payload = JSON.parse(line.slice(6));
+            if (payload.queue && !reply) {
+              bubble.innerHTML = `<span style="color:var(--text-muted);font-size:13px;">⏳ В очереди (позиция ${payload.queue}) — сейчас отвечаю другим пользователям...</span>`;
+              chatEl.scrollTop = chatEl.scrollHeight;
+            }
+            if (payload.token) {
+              chunkCount += 1;
+              reply += payload.token;
+              bubble.innerHTML = renderText(reply);
+              chatEl.scrollTop = chatEl.scrollHeight;
+            }
+            if (payload.done) {
+              const el = payload.elapsed ?? (performance.now() - t0) / 1000;
+              const toks = payload.tokens ?? chunkCount;
+              const tps = payload.tps ?? (el > 0 ? toks / el : 0);
+              finalMeta = `${el.toFixed(2)} с · ${tps.toFixed(1)} ток/с (${toks} ток.)`;
+              if (addWebTokensUsed(toks) >= WEB_TOKEN_LIMIT) {
+                setTimeout(() => { if (!limitDialogEl.open) limitDialogEl.showModal(); }, 450);
+              }
+            }
+            if (payload.error) {
+              reply += `\n[Ошибка: ${payload.error}]`;
+              bubble.innerHTML = renderText(reply);
+            }
+          }
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          reply += `\n[Ошибка сети: ${err.message}]`;
+          bubble.innerHTML = renderText(reply);
+        }
+      } finally {
+        bubble.classList.remove("streaming-cursor");
+        attachAssistantFooter(bubble, reply.trim(), finalMeta || "");
+        messages.push({ role: "assistant", content: reply.trim(), meta: finalMeta || "" });
+        saveCurrentChat();
+        abortController = null;
+        setGenerating(false);
+        inputEl.focus();
+      }
+    }
+
+    const AUTH_TOKEN_KEY = "murr_ai_auth_token_v1";
+    const AUTH_USER_KEY = "murr_ai_auth_user_v1";
+    let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || "";
+    let authUser = localStorage.getItem(AUTH_USER_KEY) || "";
+
+    function getUserStorageKey() {
+      return authUser ? `murr_ai_chats_u_${authUser.toLowerCase()}` : STORAGE_KEY;
+    }
+
+    function getAuthHeaders(extra = {}) {
+      return authToken ? { ...extra, "X-Murr-Auth": authToken } : { ...extra };
+    }
+
+    function loadChatsFromStorage() {
+      try {
+        const raw = localStorage.getItem(getUserStorageKey());
+        const parsed = JSON.parse(raw || "[]");
+        savedChats = Array.isArray(parsed) ? parsed : [];
+      } catch (_) { savedChats = []; }
+    }
+
+    function persistChats() {
+      try { localStorage.setItem(getUserStorageKey(), JSON.stringify(savedChats.slice(0, 60))); } catch (_) {}
+    }
+
+    function updateResumeCard() {
+      if (savedChats.length) {
+        resumeCard.style.display = "flex";
+        resumeTitle.textContent = savedChats[0].title || "Последний диалог";
+      } else {
+        resumeCard.style.display = "none";
+      }
+    }
+
+    function saveCurrentChat() {
+      if (!messages.length) return;
+      const firstUser = messages.find((m) => m.role === "user");
+      const title = (firstUser ? firstUser.content : "Чат").slice(0, 44);
+      if (!currentChatId) currentChatId = "c_" + Date.now();
+      const entry = { id: currentChatId, title, updatedAt: Date.now(), owner: authUser, source: "web", messages: messages.map((m) => ({ ...m })) };
+      savedChats = [entry, ...savedChats.filter((c) => c.id !== currentChatId)];
+      persistChats();
+      updateResumeCard();
+      renderHistoryList();
+      topbarTitle.textContent = title;
+      if (authToken) {
+        fetch("/api/chats", {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ chat: entry }),
+        }).catch(() => {});
+      }
+    }
+
+    async function syncChatsFromServer() {
+      if (!authToken) return;
+      try {
+        const res = await fetch("/api/chats", { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const remote = Array.isArray(data.chats) ? data.chats : [];
+        if (!savedChats.length && remote.length) {
+          savedChats = remote;
+          persistChats();
+          updateResumeCard();
+          renderHistoryList();
+        } else if (savedChats.length) {
+          fetch("/api/chats", {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ chats: savedChats.slice(0, 60).map((c) => ({ ...c, owner: authUser, source: c.source || "web" })) }),
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function openChatById(id) {
+      const found = savedChats.find((c) => c.id === id);
+      if (!found) return;
+      if (abortController) abortController.abort();
+      currentChatId = found.id;
+      messages = found.messages.map((m) => ({ ...m }));
+      chatEl.querySelectorAll(".msg").forEach((n) => n.remove());
+      emptyEl.style.display = "none";
+      messages.forEach((m) => {
+        const b = appendMessage(m.role, m.content, false);
+        if (m.role === "assistant") attachAssistantFooter(b, m.content, m.meta || "");
+      });
+      topbarTitle.textContent = found.title || "Чат";
+      closeDrawer();
+      renderHistoryList();
+    }
+
+    function startNewChat() {
+      if (abortController) abortController.abort();
+      currentChatId = null;
+      messages = [];
+      chatEl.querySelectorAll(".msg").forEach((n) => n.remove());
+      emptyEl.style.display = "flex";
+      topbarTitle.textContent = "murr AI";
+      closeDrawer();
+      updateResumeCard();
+      renderHistoryList();
+      inputEl.focus();
+    }
+
+    function renderHistoryList() {
+      historyListEl.innerHTML = "";
+      homeBtn.classList.toggle("active", !currentChatId);
+      if (!savedChats.length) {
+        historyListEl.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);padding:8px 10px;">История пока пуста.</div>`;
+        return;
+      }
+      savedChats.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "history-item" + (c.id === currentChatId ? " active" : "");
+        const title = document.createElement("span");
+        title.className = "history-title";
+        title.textContent = "💬 " + (c.title || "Чат");
+        row.addEventListener("click", () => openChatById(c.id));
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "history-del";
+        del.textContent = "✕";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          savedChats = savedChats.filter((x) => x.id !== c.id);
+          persistChats();
+          updateResumeCard();
+          if (currentChatId === c.id) startNewChat();
+          else renderHistoryList();
+        });
+        row.append(title, del);
+        historyListEl.appendChild(row);
+      });
+    }
+
+    function openDrawer() { sidebarEl.classList.add("open"); drawerBackdrop.classList.add("open"); }
+    function closeDrawer() { sidebarEl.classList.remove("open"); drawerBackdrop.classList.remove("open"); }
+
+    const ADMIN_STORAGE_KEY = "murr_ai_admin_key_v1";
+    let isAdminViewer = false;
+    let isVaultOnly = false;
+
+    function getAdminHeaders(extra = {}) {
+      const k = localStorage.getItem(ADMIN_STORAGE_KEY) || "";
+      return k ? { ...extra, "X-Murr-Admin-Key": k } : { ...extra };
+    }
+
+    function renderWorkers() {
+      workerListEl.innerHTML = "";
+      if (!meshWorkers.length) {
+        workerListEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted)">Нет подключённых воркеров — работает только этот ПК</div>`;
+        return;
+      }
+      meshWorkers.forEach((w, idx) => {
+        const item = document.createElement("div");
+        item.className = "worker-item";
+        const badges = [];
+        if (w.is_admin) badges.push("👑 Админ");
+        if (w.can_host) badges.push("⚡ Резерв-хост");
+        const memLbl = w.mem_type === "vram" ? "VRAM" : "ОЗУ";
+        const rttLbl = w.rtt_ms ? `, ${w.rtt_ms} мс` : "";
+        const extra = w.mode && w.mode !== "manual"
+          ? ` <span style="color:var(--text-muted);font-size:11px;">(${w.ram_mb ? `${w.ram_mb} МБ ${memLbl}` : escapeHtml(w.mode)}${rttLbl}${badges.length ? " · " + badges.join(" · ") : ""})</span>`
+          : "";
+        item.innerHTML = `<span class="worker-left"><span class="dot ${w.online ? "" : "off"}"></span><span>${escapeHtml(w.name && w.mode !== "manual" ? `${w.name}` : w.addr)}${extra}</span></span>`;
+        if ((!w.mode || w.mode === "manual") && isAdminViewer) {
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.textContent = "Удалить";
+          rm.style.padding = "3px 8px";
+          rm.style.fontSize = "11px";
+          rm.addEventListener("click", () => { meshWorkers.splice(idx, 1); renderWorkers(); });
+          item.appendChild(rm);
+        } else if (w.id && isAdminViewer) {
+          const kick = document.createElement("button");
+          kick.type = "button";
+          kick.textContent = "Отключить";
+          kick.style.padding = "3px 8px";
+          kick.style.fontSize = "11px";
+          kick.addEventListener("click", async () => {
+            await fetch("/api/admin/kick", {
+              method: "POST",
+              headers: getAdminHeaders({ "Content-Type": "application/json" }),
+              body: JSON.stringify({ target: w.id, ban: false }),
+            });
+            loadMeshInfo();
+          });
+          item.appendChild(kick);
+        }
+        workerListEl.appendChild(item);
+      });
+    }
+
+    function updateCfDisplay(url) {
+      if (!url) return;
+      currentCfUrl = url;
+      cfUrlText.textContent = url;
+      cfQr.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}`;
+      cfBox.style.display = "flex";
+    }
+
+    function fmtGb(mb) {
+      return (mb >= 1024) ? `${(mb / 1024).toFixed(1)} ГБ` : `${mb} МБ`;
+    }
+
+    function updatePoolDisplay(pool) {
+      if (!pool) return;
+      const total = Math.max(1, pool.total_mb || 0);
+      const vramPct = Math.round(((pool.vram_mb || 0) / total) * 100);
+      const ramPct = Math.max(0, 100 - vramPct);
+      document.getElementById("pool-total-val").textContent = fmtGb(pool.total_mb || 0);
+      document.getElementById("pool-vram-val").textContent = fmtGb(pool.vram_mb || 0);
+      document.getElementById("pool-ram-val").textContent = fmtGb(pool.ram_mb || 0);
+      document.getElementById("pool-nodes-badge").textContent = `Узлов онлайн: ${pool.nodes_online || 1}${pool.admin_nodes ? ` · 👑 Админов: ${pool.admin_nodes}` : ""}`;
+      document.getElementById("pool-vram-bar").style.width = `${vramPct}%`;
+      document.getElementById("pool-ram-bar").style.width = `${ramPct}%`;
+      const stratEl = document.getElementById("pool-strategy-text");
+      if (stratEl) stratEl.textContent = pool.strategy || "";
+    }
+
+    function updateAdminUI(data) {
+      isAdminViewer = Boolean(data.is_admin_viewer);
+      isVaultOnly = Boolean(data.vault_only);
+      const badge = document.getElementById("admin-role-badge");
+      const desc = document.getElementById("admin-desc-text");
+      const keyRow = document.getElementById("admin-key-row");
+      const vaultBtn = document.getElementById("vault-mode-btn");
+      const adminPanelBtn = document.getElementById("admin-panel-btn");
+      if (adminPanelBtn) adminPanelBtn.style.display = isAdminViewer ? "inline-flex" : "none";
+      modelSelect.disabled = !isAdminViewer;
+      workerInput.disabled = !isAdminViewer;
+      addWorkerBtn.disabled = !isAdminViewer;
+      applyMeshBtn.style.display = isAdminViewer ? "" : "none";
+      if (isAdminViewer) {
+        badge.textContent = `👑 Админ-узел (${data.host_name || "Главный ПК"})`;
+        desc.textContent = isVaultOnly
+          ? "Сейчас активен режим «Только Хранилище (0% GPU)»: ваш ПК пишет логи чатов и принимает фидбэк, а генерацию ведёт сеть."
+          : "Полный контроль сети: вы можете менять модель, отключать узлы или освободить свою видеокарту (0% GPU), передав генерацию сети.";
+        keyRow.style.display = "none";
+        vaultBtn.style.display = "inline-flex";
+        vaultBtn.textContent = isVaultOnly ? "▶ Включить генерацию на ПК" : "⏸ Только логи/фидбэк (0% GPU)";
+      } else {
+        badge.textContent = "🔒 Участник сети (чтение)";
+        desc.textContent = "Смена глобальной модели и управление узлами доступны только владельцу сети.";
+        keyRow.style.display = "flex";
+        vaultBtn.style.display = "none";
+      }
+    }
+
+    async function loadMeshInfo() {
+      try {
+        const res = await fetch("/api/mesh", { headers: getAdminHeaders() });
+        const data = await res.json();
+        updateAdminUI(data);
+        if (data.public_url) updateCfDisplay(data.public_url);
+        if (data.pool) updatePoolDisplay(data.pool);
+        modelSelect.innerHTML = "";
+        (data.models || []).forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          if (m === data.active_model) opt.selected = true;
+          modelSelect.appendChild(opt);
+        });
+        meshWorkers = data.workers || [];
+        renderWorkers();
+        meshStatusEl.textContent = "";
+      } catch (_) {}
+    }
+
+    formEl.addEventListener("submit", (e) => { e.preventDefault(); sendMessage(inputEl.value); });
+    inputEl.addEventListener("input", () => { inputEl.style.height = "auto"; inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px"; });
+    inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(inputEl.value); } });
+    stopBtn.addEventListener("click", () => { if (abortController) abortController.abort(); });
+    resetBtn.addEventListener("click", startNewChat);
+    homeBtn.addEventListener("click", startNewChat);
+    menuBtn.addEventListener("click", openDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+    resumeCard.addEventListener("click", () => { if (savedChats.length) openChatById(savedChats[0].id); });
+    document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => sendMessage(c.dataset.prompt)));
+
+    document.getElementById("fullscreen-btn").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    settingsBtn.addEventListener("click", () => { closeDrawer(); loadMeshInfo(); dialogEl.showModal(); });
+    closeSettingsBtn.addEventListener("click", () => dialogEl.close());
+    closeLimitBtn.addEventListener("click", () => limitDialogEl.close());
+    saveSettingsBtn.addEventListener("click", () => {
+      localStorage.setItem(SYS_PROMPT_KEY, sysPromptEl.value);
+      dialogEl.close();
+    });
+    sysPromptEl.addEventListener("input", () => localStorage.setItem(SYS_PROMPT_KEY, sysPromptEl.value));
+    resetSysBtn.addEventListener("click", () => {
+      sysPromptEl.value = defaultSystem;
+      localStorage.removeItem(SYS_PROMPT_KEY);
+    });
+
+    tempRange.addEventListener("input", () => { tempVal.textContent = tempRange.value; });
+    lenRange.addEventListener("input", () => { lenVal.textContent = lenRange.value; });
+    toppRange.addEventListener("input", () => { toppVal.textContent = toppRange.value; });
+
+    cfCopyBtn.addEventListener("click", () => {
+      if (!currentCfUrl) return;
+      navigator.clipboard?.writeText(currentCfUrl);
+      cfCopyBtn.textContent = "Скопировано!";
+      setTimeout(() => { cfCopyBtn.textContent = "Копировать"; }, 1500);
+    });
+
+    addWorkerBtn.addEventListener("click", () => {
+      const val = workerInput.value.trim();
+      if (!val) return;
+      const addr = val.includes(":") ? val : `${val}:50052`;
+      if (!meshWorkers.some((w) => w.addr === addr)) meshWorkers.push({ addr, online: false });
+      workerInput.value = "";
+      renderWorkers();
+    });
+
+    applyMeshBtn.addEventListener("click", async () => {
+      applyMeshBtn.disabled = true;
+      meshStatusEl.textContent = "Перезапуск...";
+      try {
+        const res = await fetch("/api/mesh", {
+          method: "POST",
+          headers: getAdminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ workers: meshWorkers.map((w) => w.addr), model: modelSelect.value }),
+        });
+        const data = await res.json();
+        if (data.ok) { meshWorkers = data.workers || []; renderWorkers(); meshStatusEl.textContent = "Применено"; }
+        else { meshStatusEl.textContent = data.error || "Ошибка"; }
+      } catch (_) { meshStatusEl.textContent = "Ошибка сети"; }
+      finally { applyMeshBtn.disabled = false; }
+    });
+
+    document.getElementById("admin-login-btn").addEventListener("click", async () => {
+      const k = (document.getElementById("admin-key-input").value || "").trim();
+      if (!k) return;
+      const res = await fetch("/api/admin/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ admin_key: k }),
+      });
+      const d = await res.json();
+      if (d.ok) {
+        localStorage.setItem(ADMIN_STORAGE_KEY, k);
+        document.getElementById("admin-key-input").value = "";
+        loadMeshInfo();
+      } else {
+        document.getElementById("admin-desc-text").textContent = "✕ Неверный ключ владельца сети.";
+      }
+    });
+
+    document.getElementById("vault-mode-btn").addEventListener("click", async () => {
+      const vb = document.getElementById("vault-mode-btn");
+      vb.disabled = true;
+      vb.textContent = "Переключение...";
+      try {
+        await fetch("/api/admin/mode", {
+          method: "POST",
+          headers: getAdminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ vault_only: !isVaultOnly }),
+        });
+        await loadMeshInfo();
+      } finally {
+        vb.disabled = false;
+      }
+    });
+
+    // Auth overlay logic
+    const authOverlay = document.getElementById("auth-overlay");
+    const authTabLogin = document.getElementById("auth-tab-login");
+    const authTabReg = document.getElementById("auth-tab-reg");
+    const authUserInput = document.getElementById("auth-username");
+    const authPassInput = document.getElementById("auth-password");
+    const authErrEl = document.getElementById("auth-error");
+    const authSubmitBtn = document.getElementById("auth-submit-btn");
+    const userPill = document.getElementById("user-pill");
+    const userPillName = document.getElementById("user-pill-name");
+    let authMode = "login";
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authErrEl.textContent = "";
+      authTabLogin.style.background = mode === "login" ? "var(--accent)" : "transparent";
+      authTabLogin.style.color = mode === "login" ? "#fff" : "var(--text-muted)";
+      authTabReg.style.background = mode === "register" ? "var(--accent)" : "transparent";
+      authTabReg.style.color = mode === "register" ? "#fff" : "var(--text-muted)";
+      authSubmitBtn.textContent = mode === "login" ? "Войти" : "Создать аккаунт";
+    }
+    authTabLogin.addEventListener("click", () => setAuthMode("login"));
+    authTabReg.addEventListener("click", () => setAuthMode("register"));
+
+    function applyAuthState() {
+      if (authToken && authUser) {
+        authOverlay.style.display = "none";
+        userPill.style.display = "flex";
+        userPillName.textContent = "@" + authUser;
+        loadChatsFromStorage();
+        updateResumeCard();
+        renderHistoryList();
+        syncChatsFromServer();
+      } else {
+        userPill.style.display = "none";
+        authOverlay.style.display = "flex";
+        authUserInput.focus();
+      }
+    }
+
+    async function submitAuth() {
+      const username = (authUserInput.value || "").trim();
+      const password = (authPassInput.value || "").trim();
+      if (!username || !password) { authErrEl.textContent = "Введите ник и пароль"; return; }
+      authSubmitBtn.disabled = true;
+      authErrEl.textContent = "";
+      try {
+        const ep = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+        const res = await fetch(ep, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const d = await res.json();
+        if (d.ok && d.token) {
+          authToken = d.token;
+          authUser = d.username;
+          localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+          localStorage.setItem(AUTH_USER_KEY, authUser);
+          authPassInput.value = "";
+          startNewChat();
+          applyAuthState();
+        } else {
+          authErrEl.textContent = d.error || "Ошибка авторизации";
+        }
+      } catch (_) {
+        authErrEl.textContent = "Нет связи с сервером";
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    }
+    authSubmitBtn.addEventListener("click", submitAuth);
+    authPassInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitAuth(); });
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      authToken = "";
+      authUser = "";
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem(AUTH_USER_KEY);
+      savedChats = [];
+      startNewChat();
+      applyAuthState();
+    });
+
+    applyAuthState();
+    renderWebLimit();
+    loadMeshInfo();
+    setTimeout(loadMeshInfo, 4000);
+
+    // Feedback modal
+    const feedbackBtn = document.getElementById("feedback-btn");
+    const feedbackDialog = document.getElementById("feedback-dialog");
+    const closeFeedbackBtn = document.getElementById("close-feedback-btn");
+    const sendFeedbackBtn = document.getElementById("send-feedback-btn");
+    const fbContactEl = document.getElementById("fb-contact");
+    const fbMessageEl = document.getElementById("fb-message");
+    const fbStatusEl = document.getElementById("fb-status");
+    let fbCategory = "Идея";
+    document.querySelectorAll(".fb-cat").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".fb-cat").forEach((b) => { b.classList.remove("active"); b.style.background = ""; b.style.color = ""; });
+        btn.classList.add("active");
+        btn.style.background = "var(--accent-soft)";
+        btn.style.color = "var(--accent-text)";
+        fbCategory = btn.dataset.cat || "Идея";
+      });
+    });
+    const firstFbCat = document.querySelector(".fb-cat.active");
+    if (firstFbCat) { firstFbCat.style.background = "var(--accent-soft)"; firstFbCat.style.color = "var(--accent-text)"; }
+    feedbackBtn.addEventListener("click", () => {
+      fbStatusEl.textContent = "";
+      feedbackDialog.showModal();
+      closeDrawer();
+    });
+    closeFeedbackBtn.addEventListener("click", () => feedbackDialog.close());
+    sendFeedbackBtn.addEventListener("click", async () => {
+      const msg = (fbMessageEl.value || "").trim();
+      if (!msg) { fbStatusEl.style.color = "var(--danger)"; fbStatusEl.textContent = "Напишите сообщение перед отправкой."; return; }
+      sendFeedbackBtn.disabled = true;
+      fbStatusEl.style.color = "var(--text-muted)";
+      fbStatusEl.textContent = "Отправка...";
+      try {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ category: fbCategory, contact: (fbContactEl.value || "").trim(), message: msg, source: "web", username: authUser }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          fbStatusEl.style.color = "var(--accent-text)";
+          fbStatusEl.textContent = "Спасибо! Отзыв сохранён.";
+          fbMessageEl.value = "";
+          setTimeout(() => feedbackDialog.close(), 1000);
+        } else {
+          fbStatusEl.style.color = "var(--danger)";
+          fbStatusEl.textContent = data.error || "Ошибка отправки";
+        }
+      } catch (_) {
+        fbStatusEl.style.color = "var(--danger)";
+        fbStatusEl.textContent = "Нет связи с сервером";
+      } finally {
+        sendFeedbackBtn.disabled = false;
+      }
+    });
+
+    const adminDialog = document.getElementById("admin-dialog");
+    const adminPanelBtn = document.getElementById("admin-panel-btn");
+    const closeAdminDialog = document.getElementById("close-admin-dialog");
+    const admTabFb = document.getElementById("adm-tab-fb");
+    const admTabUsers = document.getElementById("adm-tab-users");
+    const admFbList = document.getElementById("adm-fb-list");
+    const admUsersList = document.getElementById("adm-users-list");
+    const admRefreshBtn = document.getElementById("adm-refresh-btn");
+
+    function renderAdminOverview(data) {
+      const st = data.stats || {};
+      document.getElementById("adm-stat-users").textContent = st.users_count ?? 0;
+      document.getElementById("adm-stat-chats").textContent = st.chats_count ?? 0;
+      document.getElementById("adm-stat-fb").textContent = st.feedback_count ?? 0;
+
+      const fbs = data.feedback || [];
+      admFbList.innerHTML = fbs.length ? "" : `<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:24px;">Отзывов пока нет</div>`;
+      fbs.forEach((fb) => {
+        const card = document.createElement("div");
+        card.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;";
+        const contact = fb.contact ? ` · Контакт: ${escapeHtml(fb.contact)}` : "";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-muted);">
+            <span><strong style="color:var(--accent-text);">@${escapeHtml(fb.username || "гость")}</strong> · ${escapeHtml(fb.category || "Отзыв")} · ${escapeHtml(fb.source || "")}${contact}</span>
+            <span>${escapeHtml(fb.timestamp || "")}</span>
+          </div>
+          <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${escapeHtml(fb.message || "")}</div>
+        `;
+        admFbList.appendChild(card);
+      });
+
+      const users = data.users || [];
+      admUsersList.innerHTML = users.length ? "" : `<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:24px;">Зарегистрированных аккаунтов пока нет</div>`;
+      users.forEach((u) => {
+        const row = document.createElement("div");
+        row.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+        row.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <strong style="font-size:13.5px;color:var(--accent-text);">@${escapeHtml(u.username)}</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);">Создан: ${escapeHtml(u.created_at || "—")} · Чатов: ${u.chat_count ?? 0}</span>
+          </div>
+        `;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "Удалить";
+        delBtn.style.cssText = "padding:4px 9px;font-size:11.5px;color:var(--danger);border-color:var(--border);";
+        delBtn.onclick = async () => {
+          if (!confirm(`Удалить аккаунт @${u.username}?`)) return;
+          const r = await fetch("/api/admin/users/delete", {
+            method: "POST",
+            headers: getAdminHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ username: u.username }),
+          });
+          const d = await r.json();
+          if (d.overview) renderAdminOverview(d.overview);
+        };
+        row.appendChild(delBtn);
+        admUsersList.appendChild(row);
+      });
+    }
+
+    async function loadAdminOverview() {
+      try {
+        const res = await fetch("/api/admin/overview", { headers: getAdminHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderAdminOverview(data);
+      } catch (_) {}
+    }
+
+    if (adminPanelBtn) {
+      adminPanelBtn.addEventListener("click", () => { closeDrawer(); loadAdminOverview(); adminDialog.showModal(); });
+    }
+    if (closeAdminDialog) closeAdminDialog.addEventListener("click", () => adminDialog.close());
+    if (admRefreshBtn) admRefreshBtn.addEventListener("click", loadAdminOverview);
+    if (admTabFb && admTabUsers) {
+      admTabFb.addEventListener("click", () => {
+        admTabFb.classList.add("primary"); admTabUsers.classList.remove("primary");
+        admFbList.style.display = "flex"; admUsersList.style.display = "none";
+      });
+      admTabUsers.addEventListener("click", () => {
+        admTabUsers.classList.add("primary"); admTabFb.classList.remove("primary");
+        admFbList.style.display = "none"; admUsersList.style.display = "flex";
+      });
+    }
+
+    fetch("/api/info")
+      .then((r) => r.json())
+      .then((info) => {
+        defaultSystem = info.default_system || "";
+        const savedSys = localStorage.getItem(SYS_PROMPT_KEY);
+        sysPromptEl.value = savedSys !== null ? savedSys : defaultSystem;
+      })
+      .catch(() => {
+        document.getElementById("model-status").textContent = "Нет связи";
+      });
+    loadMeshInfo();
+  </script>
+</body>
+</html>

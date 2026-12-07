@@ -1,0 +1,34 @@
+# Секреты и ключи — НИКОГДА не коммитить
+admin_secret.key
+tsnet_key.dat
+*.jks
+*.keystore
+signing.properties
+.env
+*.pem
+*.key
+
+# Логи чатов, пользователи и фидбэк
+chat_logs/
+*.log
+
+# Модели и бинарные сборки
+*.gguf
+*.bin
+*.exe
+*.apk
+!android-worker/gradlew
+pc-worker/dist/
+pc-worker/build/
+pc-worker/bundle_llama/
+android-worker/app/build/
+android-worker/.gradle/
+android-worker/local.properties
+
+# Python / IDE
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+.vscode/

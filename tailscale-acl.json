@@ -1,0 +1,54 @@
+{
+	"tagOwners": {
+		"tag:murr-admin":  ["autogroup:admin"],
+		"tag:murr-client": ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Твои личные устройства (под твоим аккаунтом) имеют полный доступ ко всему
+		{
+			"src": ["autogroup:admin"],
+			"dst": ["*"],
+			"ip":  ["*"],
+		},
+
+		// Клиенты murr AI (.exe и .apk с тегом tag:murr-client) могут ходить ТОЛЬКО на порты 7860 (чат/API) и 50052 (RPC-пул)
+		{
+			"src": ["tag:murr-client"],
+			"dst": [
+				"100.99.35.110",
+				"tag:murr-admin",
+				"tag:murr-client",
+			],
+			"ip": [
+				"tcp:7860",
+				"tcp:50052",
+			],
+		},
+	],
+
+	"ssh": [
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["autogroup:self"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+	],
+
+	"nodeAttrs": [
+		{
+			"target": ["autogroup:member"],
+			"attr":   ["funnel"],
+		},
+	],
+
+	// Автопроверка при сохранении: 7860 разрешён, RDP (3389) и SMB (445) заблокированы
+	"tests": [
+		{
+			"src":    "tag:murr-client",
+			"accept": ["100.99.35.110:7860"],
+			"deny":   ["100.99.35.110:3389", "100.99.35.110:445", "100.99.35.110:22"],
+		},
+	],
+}
