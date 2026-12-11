@@ -16,6 +16,7 @@
 import base64
 import hashlib
 import json
+import os
 import platform
 import re
 import socket
@@ -35,6 +36,7 @@ except Exception:
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 TRY_CF_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 MURR_BEACON_TOPIC = "murr_ai_beacon_9f4c2e71b8d3a605"
+_WIN_SUBPROC_KWARGS = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if os.name == "nt" else {}
 
 
 def get_host_direct_urls(http_port: int) -> list[str]:
@@ -47,7 +49,7 @@ def get_host_direct_urls(http_port: int) -> list[str]:
             stderr=subprocess.DEVNULL,
             timeout=2,
             text=True,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            **_WIN_SUBPROC_KWARGS,
         ).strip()
         for line in out.splitlines():
             ip = line.strip()
@@ -214,6 +216,7 @@ class WsWorkerHub:
                 {
                     "id": w["id"],
                     "name": w["name"],
+                    "hostname": w.get("hostname", ""),
                     "addr": w["addr"],
                     "mode": "tunnel",
                     "ram_mb": w["ram_mb"],
@@ -252,7 +255,7 @@ class WsWorkerHub:
         ).encode("ascii")
         sock = handler.connection
         sock.sendall(resp)
-        sock.settimeout(None)
+        sock.settimeout(90.0)
         self._serve_worker_ws(sock)
 
     def _serve_worker_ws(self, sock: socket.socket):
@@ -369,6 +372,7 @@ class WsWorkerHub:
                         is_adm = bool(murr_admin and isinstance(proof, dict) and murr_admin.verify_admin_node_proof(proof))
                         can_host = bool(msg.get("can_host", False))
                         ts_target = str(msg.get("ts_target") or "")[:64]
+                        worker_hostname = str(msg.get("hostname") or "").strip()[:64]
 
                         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -377,10 +381,17 @@ class WsWorkerHub:
                         local_port = listener.getsockname()[1]
                         addr = f"127.0.0.1:{local_port}"
 
+                        stale_socks = []
                         with self._lock:
+                            # Удаляем устаревшие дубликаты того же устройства при переподключении
+                            for old_id, old_w in list(self._workers.items()):
+                                if old_w.get("name", "").lower() == name.lower():
+                                    stale_socks.append(old_w.get("sock"))
+                                    self._workers.pop(old_id, None)
                             self._workers[worker_id] = {
                                 "id": worker_id,
                                 "name": name,
+                                "hostname": worker_hostname,
                                 "addr": addr,
                                 "ram_mb": ram_mb,
                                 "mem_type": mem_type,
@@ -391,6 +402,12 @@ class WsWorkerHub:
                                 "rtt_ms": 5.0 if mem_type == "vram" else 25.0,
                                 "sock": sock,
                             }
+                        for ss in stale_socks:
+                            try:
+                                if ss:
+                                    ss.close()
+                            except Exception:
+                                pass
                         last_ping_sent[0] = time.perf_counter()
                         try:
                             ws_send_frame(sock, 0x9, b"probe", send_lock)
@@ -478,7 +495,7 @@ class CloudflareTunnel:
             text=True,
             encoding="utf-8",
             errors="replace",
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            **_WIN_SUBPROC_KWARGS,
         )
         threading.Thread(target=self._watch_stderr, args=(self.proc,), daemon=True).start()
 

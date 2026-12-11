@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="dark" data-ui="liquid">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -719,30 +719,667 @@
     @media (max-width: 520px) {
       .cards-grid { grid-template-columns: 1fr; }
     }
+
+    /* Base structural styles for new Hero / Composer / Sidebar elements (works in Classic & Liquid) */
+    .liquid-bg { display: none; }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .sidebar-collapse-btn, .sidebar-expand-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .sidebar-collapse-btn:hover, .sidebar-expand-btn:hover {
+      background: var(--bg-surface);
+      color: var(--text);
+    }
+    .sidebar-expand-btn { display: none; margin-left: 0; }
+    .sidebar.collapsed {
+      width: 0 !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      margin-left: 0 !important;
+      border: none !important;
+      overflow: hidden !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .kbd-pill {
+      margin-left: auto;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.16);
+      color: inherit;
+      opacity: 0.85;
+    }
+    .sidebar-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+    .sidebar-search-icon { font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
+    .sidebar-search input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .sidebar-search input::placeholder { color: var(--text-muted); }
+
+    .breadcrumb { display: flex; align-items: center; gap: 7px; font-size: 13.5px; min-width: 0; }
+    .bc-root { color: var(--text-muted); white-space: nowrap; }
+    .bc-sep { color: var(--text-muted); opacity: 0.55; }
+    .mobile-brand { display: none; align-items: center; gap: 7px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
+    .mobile-new-btn { display: none; }
+
+    .hero-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 28px 32px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #13362A 0%, #1C493A 62%, #235946 100%);
+      border: 1px solid rgba(181, 217, 191, 0.16);
+      color: #F2F7F4;
+      box-shadow: 0 18px 44px rgba(8, 24, 18, 0.34);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-left { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; z-index: 1; }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(181, 217, 191, 0.18);
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #CBE8D4;
+    }
+    .hero-dot { width: 6px; height: 6px; border-radius: 50%; background: #8CE0B8; }
+    .hero-banner h1 { margin: 0; font-size: clamp(26px, 3.3vw, 38px); font-weight: 750; line-height: 1.08; letter-spacing: -0.03em; color: #FFFFFF; }
+    .hero-banner .welcome-sub { margin: 0; font-size: 14.5px; color: rgba(232, 245, 238, 0.80); max-width: 460px; line-height: 1.48; }
+    .hero-status { font-size: 12.5px; color: #9EDDC4; display: flex; align-items: center; gap: 6px; font-weight: 500; margin-top: 2px; }
+    .hero-mascot { flex-shrink: 0; width: 138px; height: 138px; display: grid; place-items: center; z-index: 1; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.25)); }
+
+    .quickstart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: -8px;
+    }
+    .quickstart-head h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; color: var(--text); }
+    .quickstart-tag { font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+    .mobile-only { display: none; }
+
+    .prompt-card { position: relative; padding: 15px 16px; border-radius: 18px; }
+    .prompt-card-top { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .prompt-icon-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--border);
+    }
+    .prompt-arrow { font-size: 13px; color: var(--text-muted); opacity: 0.7; transition: transform 0.15s ease, opacity 0.15s ease; }
+    .prompt-card:hover .prompt-arrow { transform: translate(2px, -2px); opacity: 1; color: var(--accent-text); }
+
+    /* Two-tier glass composer */
+    .composer-card {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 13px 15px 11px;
+      gap: 10px;
+      border-radius: 22px;
+    }
+    .composer-card textarea { width: 100%; min-height: 26px; padding: 2px 4px; }
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .composer-left-tools, .composer-right-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool-circle-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+    .tool-circle-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .tool-circle-btn.recording {
+      background: var(--danger) !important;
+      color: #fff !important;
+      border-color: transparent !important;
+    }
+    .search-pill-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .search-pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .search-pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .search-pill-btn.muted {
+      opacity: 0.62;
+    }
+    .think-box {
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .think-box summary {
+      cursor: pointer;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .think-box summary::-webkit-details-marker { display: none; }
+    .think-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .think-dot.pulsing {
+      animation: thinkPulse 1.15s ease-in-out infinite;
+    }
+    @keyframes thinkPulse {
+      0%, 100% { transform: scale(0.85); opacity: 0.45; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+    .think-body {
+      padding: 0 12px 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    /* Custom Figma-style Persona Pill Dropdown */
+    .persona-dropdown {
+      position: relative;
+      display: inline-flex;
+    }
+    .persona-trigger {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .persona-trigger:hover { border-color: var(--accent); }
+    .persona-star { color: var(--accent-text); flex-shrink: 0; }
+    .persona-chevron { opacity: 0.78; flex-shrink: 0; transition: transform 0.18s ease; }
+    .persona-dropdown.open .persona-chevron { transform: rotate(180deg); }
+    .persona-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 196px;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 90;
+    }
+    .persona-dropdown.open .persona-menu { display: flex; }
+    .persona-opt {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .persona-opt:hover { background: var(--bg-surface); }
+    .persona-opt.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .persona-opt .opt-check { opacity: 0; font-size: 12px; }
+    .persona-opt.active .opt-check { opacity: 1; }
+
+    /* =====================================================================
+       NEXT-GEN LIQUID GLASS THEME (Figma Murr AI: Dark Pine & Sage Mint)
+       ===================================================================== */
+    :root[data-ui="liquid"] body {
+      background: linear-gradient(148deg, #091712 0%, #0F231C 52%, #132A21 100%);
+    }
+    :root[data-ui="liquid"][data-theme="light"] body {
+      background: linear-gradient(148deg, #F0F7F1 0%, #E4F0E7 54%, #D4E6D9 100%);
+    }
+    :root[data-ui="liquid"] .liquid-bg {
+      display: block;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    :root[data-ui="liquid"] .liquid-bg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    :root[data-ui="liquid"] .liquid-wave-light { display: none; }
+    :root[data-ui="liquid"][data-theme="light"] .liquid-wave-dark { display: none; }
+    :root[data-ui="liquid"][data-theme="light"] .liquid-wave-light { display: block; }
+
+    :root[data-ui="liquid"] .shell { z-index: 1; }
+    :root[data-ui="liquid"] .workspace { background: transparent; }
+
+    /* Floating glass sidebar on desktop */
+    :root[data-ui="liquid"] .sidebar {
+      margin: 14px 0 14px 14px;
+      height: calc(100dvh - 28px);
+      width: 268px;
+      border-radius: 22px;
+      background: rgba(16, 36, 29, 0.58);
+      backdrop-filter: blur(26px) saturate(165%);
+      -webkit-backdrop-filter: blur(26px) saturate(165%);
+      border: 1px solid rgba(181, 217, 191, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.34);
+      transition: width 0.22s ease, padding 0.22s ease, margin 0.22s ease, opacity 0.18s ease, transform 0.22s ease;
+    }
+    :root[data-ui="liquid"][data-theme="light"] .sidebar {
+      background: rgba(250, 253, 250, 0.72);
+      border: 1px solid rgba(22, 62, 48, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 14px 36px rgba(18, 56, 44, 0.08);
+    }
+
+    /* Inverted Mint CTAs in Dark Liquid (matching Figma #B5D9BF) */
+    :root[data-ui="liquid"] .new-dialog-btn,
+    :root[data-ui="liquid"] #send-btn {
+      background: #B5D9BF;
+      color: #10261E;
+      border: 1px solid rgba(222, 245, 229, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    :root[data-ui="liquid"] .new-dialog-btn:hover:not(:disabled),
+    :root[data-ui="liquid"] #send-btn:hover:not(:disabled) {
+      background: #C7E6CF;
+    }
+    :root[data-ui="liquid"] .new-dialog-btn .kbd-pill {
+      background: rgba(16, 38, 30, 0.14);
+      color: #10261E;
+    }
+
+    /* Deep Forest CTAs in Light Liquid (matching Figma #1A4536) */
+    :root[data-ui="liquid"][data-theme="light"] .new-dialog-btn,
+    :root[data-ui="liquid"][data-theme="light"] #send-btn {
+      background: #1A4536;
+      color: #FFFFFF;
+      border: 1px solid rgba(26, 69, 54, 0.35);
+      box-shadow: 0 6px 18px rgba(21, 59, 46, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    :root[data-ui="liquid"][data-theme="light"] .new-dialog-btn:hover:not(:disabled),
+    :root[data-ui="liquid"][data-theme="light"] #send-btn:hover:not(:disabled) {
+      background: #225644;
+    }
+    :root[data-ui="liquid"][data-theme="light"] .new-dialog-btn .kbd-pill {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+    }
+
+    :root[data-ui="liquid"] header {
+      background: transparent;
+      border-bottom: none;
+      padding: 16px 32px 6px;
+    }
+    :root[data-ui="liquid"] footer {
+      background: transparent;
+      padding: 8px 32px 16px;
+    }
+    :root[data-ui="liquid"] main { padding: 12px 32px 14px; }
+    :root[data-ui="liquid"] .welcome { max-width: 920px; gap: 22px; }
+    :root[data-ui="liquid"] .cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    :root[data-ui="liquid"] .composer-card { max-width: 920px; }
+
+    :root[data-ui="liquid"] .sidebar-search,
+    :root[data-ui="liquid"] .prompt-card,
+    :root[data-ui="liquid"] .resume-card,
+    :root[data-ui="liquid"] .composer-card,
+    :root[data-ui="liquid"] dialog,
+    :root[data-ui="liquid"] .msg.user .bubble,
+    :root[data-ui="liquid"] #auth-overlay > div,
+    :root[data-ui="liquid"] .win-btn,
+    :root[data-ui="liquid"] .persona-trigger,
+    :root[data-ui="liquid"] .persona-menu {
+      background: rgba(24, 52, 42, 0.56);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(181, 217, 191, 0.20);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    :root[data-ui="liquid"] .persona-trigger,
+    :root[data-ui="liquid"] .win-btn {
+      background: rgba(31, 63, 51, 0.62);
+      border-color: rgba(181, 217, 191, 0.24);
+      color: #E7F3EC;
+    }
+    :root[data-ui="liquid"] .win-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+    :root[data-ui="liquid"] .persona-star { color: #B5E4C3; }
+    :root[data-ui="liquid"] .persona-menu {
+      background: rgba(17, 38, 30, 0.92);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    :root[data-ui="liquid"][data-theme="light"] .sidebar-search,
+    :root[data-ui="liquid"][data-theme="light"] .prompt-card,
+    :root[data-ui="liquid"][data-theme="light"] .resume-card,
+    :root[data-ui="liquid"][data-theme="light"] .composer-card,
+    :root[data-ui="liquid"][data-theme="light"] dialog,
+    :root[data-ui="liquid"][data-theme="light"] .msg.user .bubble,
+    :root[data-ui="liquid"][data-theme="light"] #auth-overlay > div,
+    :root[data-ui="liquid"][data-theme="light"] .win-btn,
+    :root[data-ui="liquid"][data-theme="light"] .persona-trigger,
+    :root[data-ui="liquid"][data-theme="light"] .persona-menu {
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(22, 62, 48, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 26px rgba(18, 56, 44, 0.08);
+      color: #162B23;
+    }
+    :root[data-ui="liquid"][data-theme="light"] .persona-star { color: #1A4536; }
+    :root[data-ui="liquid"][data-theme="light"] .persona-menu {
+      background: rgba(248, 252, 249, 0.96);
+    }
+
+    :root[data-ui="liquid"] .prompt-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(181, 217, 191, 0.34);
+      background: rgba(29, 61, 49, 0.66);
+    }
+    :root[data-ui="liquid"][data-theme="light"] .prompt-card:hover {
+      border-color: rgba(26, 69, 54, 0.28);
+      background: rgba(255, 255, 255, 0.86);
+    }
+    :root[data-ui="liquid"] .composer-card:focus-within {
+      border-color: rgba(181, 217, 191, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 3px rgba(140, 224, 184, 0.16), 0 16px 36px rgba(0, 0, 0, 0.34);
+    }
+    :root[data-ui="liquid"][data-theme="light"] .composer-card:focus-within {
+      border-color: rgba(26, 69, 54, 0.38);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 3px rgba(26, 69, 54, 0.12), 0 14px 32px rgba(18, 56, 44, 0.10);
+    }
+
+    :root[data-ui="liquid"] .tool-circle-btn,
+    :root[data-ui="liquid"] .search-pill-btn {
+      background: rgba(94, 128, 108, 0.30);
+      border-color: rgba(181, 217, 191, 0.16);
+      color: #DCECE1;
+    }
+    :root[data-ui="liquid"] .tool-circle-btn:hover,
+    :root[data-ui="liquid"] .search-pill-btn:hover {
+      background: rgba(112, 150, 127, 0.40);
+      border-color: rgba(181, 217, 191, 0.32);
+      color: #FFFFFF;
+    }
+    :root[data-ui="liquid"][data-theme="light"] .tool-circle-btn,
+    :root[data-ui="liquid"][data-theme="light"] .search-pill-btn {
+      background: rgba(26, 69, 54, 0.07);
+      border-color: rgba(26, 69, 54, 0.12);
+      color: #365246;
+    }
+    :root[data-ui="liquid"][data-theme="light"] .tool-circle-btn:hover,
+    :root[data-ui="liquid"][data-theme="light"] .search-pill-btn:hover {
+      background: rgba(26, 69, 54, 0.12);
+      color: #153B2E;
+    }
+    :root[data-ui="liquid"] .search-pill-btn.active {
+      background: rgba(181, 217, 191, 0.22);
+      border-color: rgba(181, 217, 191, 0.55);
+      color: #DDF5E3;
+    }
+    :root[data-ui="liquid"][data-theme="light"] .search-pill-btn.active {
+      background: rgba(26, 69, 54, 0.13);
+      border-color: #1A4536;
+      color: #153B2E;
+    }
+
+    :root[data-ui="liquid"] .msg.assistant .bubble pre,
+    :root[data-ui="liquid"] .code-wrap {
+      background: rgba(7, 17, 13, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(181, 217, 191, 0.16);
+    }
+    :root[data-ui="liquid"][data-theme="light"] .msg.assistant .bubble pre,
+    :root[data-ui="liquid"][data-theme="light"] .code-wrap {
+      background: rgba(235, 246, 240, 0.85);
+      border: 1px solid rgba(22, 62, 48, 0.12);
+    }
+
+    /* Classic UI overrides */
+    :root[data-ui="classic"] .hero-banner {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+    }
+    :root[data-ui="classic"] .hero-banner h1 { color: var(--text); }
+    :root[data-ui="classic"] .hero-banner .welcome-sub { color: var(--text-muted); }
+    :root[data-ui="classic"] .hero-badge { background: var(--accent-soft); color: var(--accent-text); border-color: var(--border); }
+    :root[data-ui="classic"] .hero-status { color: var(--accent-text); }
+    :root[data-ui="classic"] .sidebar-search { display: none; }
+
+    /* Mobile layout matching Figma Smartphone frames + preserved drawer */
+    @media (max-width: 820px) {
+      :root[data-ui="liquid"] .sidebar {
+        margin: 0;
+        height: 100dvh;
+        border-radius: 0 22px 22px 0;
+      }
+      :root[data-ui="liquid"] header { padding: 12px 16px 6px; }
+      :root[data-ui="liquid"] main { padding: 8px 16px 12px; }
+      :root[data-ui="liquid"] footer { padding: 8px 16px 14px; }
+      .breadcrumb, .header-right, .desktop-only, .sidebar-collapse-btn, .sidebar-expand-btn { display: none !important; }
+      .mobile-only { display: inline; }
+      .mobile-brand { display: flex; }
+      .mobile-menu-btn, .mobile-new-btn {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      :root[data-ui="liquid"] .mobile-menu-btn,
+      :root[data-ui="liquid"] .mobile-new-btn {
+        background: rgba(25, 55, 44, 0.56);
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(181, 217, 191, 0.16);
+      }
+      :root[data-ui="liquid"][data-theme="light"] .mobile-menu-btn,
+      :root[data-ui="liquid"][data-theme="light"] .mobile-new-btn {
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(22, 62, 48, 0.12);
+      }
+      .hero-banner { padding: 20px 18px; border-radius: 22px; gap: 10px; }
+      .hero-banner h1 { font-size: 27px; }
+      .hero-banner .welcome-sub { font-size: 13px; }
+      .hero-status { display: none; }
+      .hero-mascot { width: 92px; height: 92px; }
+      :root[data-ui="liquid"] .cards-grid,
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+      .prompt-card { padding: 13px 12px; border-radius: 16px; }
+      .prompt-card-title { font-size: 13.5px; }
+      .prompt-card-sub { font-size: 11.5px; line-height: 1.3; }
+    }
   </style>
 </head>
 <body>
+  <div class="liquid-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 980" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveDark1" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#2F8476" stop-opacity="0.22"/>
+          <stop offset="55%" stop-color="#7CD4C4" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#2F8476" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="waveLight1" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+          <stop offset="55%" stop-color="#9BD3B5" stop-opacity="0.24"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <g class="liquid-wave-dark">
+        <path d="M-80 860 C 320 620, 740 760, 1520 420 L 1520 980 L -80 980 Z" fill="url(#waveDark1)"/>
+        <path d="M-80 920 C 420 710, 880 840, 1520 560" fill="none" stroke="rgba(181,217,191,0.12)" stroke-width="1.5"/>
+        <path d="M180 -40 C 540 220, 980 120, 1500 320" fill="none" stroke="rgba(124,212,196,0.08)" stroke-width="1.2"/>
+      </g>
+      <g class="liquid-wave-light">
+        <path d="M-80 860 C 320 620, 740 760, 1520 420 L 1520 980 L -80 980 Z" fill="url(#waveLight1)"/>
+        <path d="M-80 920 C 420 710, 880 840, 1520 560" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2"/>
+        <path d="M180 -40 C 540 220, 980 120, 1500 320" fill="none" stroke="rgba(44,122,110,0.08)" stroke-width="1.5"/>
+      </g>
+    </svg>
+  </div>
+
   <div class="shell">
     <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
-    <!-- Permanent left sidebar (Murr AI PC mockup) -->
+    <!-- Floating left sidebar (Figma Desktop + Mobile Drawer) -->
     <aside class="sidebar" id="sidebar" aria-label="Навигация и чаты">
       <div class="brand-row">
         <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/>
-          <path d="M21 37C22.4 39.2 25.6 39.2 27 37" stroke="var(--sidebar-bg)" stroke-width="3" stroke-linecap="round"/>
-          <path d="M40 31L41.5 34.8L45.3 36.3L41.5 37.8L40 41.6L38.5 37.8L34.7 36.3L38.5 34.8L40 31Z" fill="var(--sidebar-bg)"/>
+          <rect x="4" y="4" width="56" height="56" rx="16" fill="var(--accent)"/>
+          <path d="M18 17L25 23C27.2 22.3 29.6 22 32 22C34.4 22 36.8 22.3 39 23L46 17L45.2 29.5C47.2 31.8 48.2 34.8 48.2 38C48.2 46 41 51 32 51C23 51 15.8 46 15.8 38C15.8 34.8 16.8 31.8 18.8 29.5L18 17Z" fill="#EFF7F3"/>
+          <path d="M24 37.5C25.2 39.2 27.6 39.2 28.8 37.5" stroke="#153B2E" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M38.5 33L39.7 36L42.7 37.2L39.7 38.4L38.5 41.4L37.3 38.4L34.3 37.2L37.3 36L38.5 33Z" fill="#153B2E"/>
         </svg>
-        <div>
-          <div class="brand-title">murr AI</div>
-          <div class="brand-sub">Личный ИИ-помощник</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="brand-title">murr</span>
+          <span class="ai-badge">AI</span>
         </div>
+        <button type="button" id="sidebar-collapse-btn" class="sidebar-collapse-btn" title="Свернуть боковую панель" aria-label="Свернуть панель">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        </button>
       </div>
 
-      <button type="button" class="primary new-dialog-btn" id="reset-btn">+ Новый диалог</button>
-      <button type="button" class="nav-btn active" id="home-btn">🏠 Главная</button>
+      <button type="button" class="primary new-dialog-btn" id="reset-btn">
+        <span>+ Новый чат</span>
+        <kbd class="kbd-pill">Ctrl K</kbd>
+      </button>
 
-      <div class="side-section">Сегодня</div>
+      <div class="sidebar-search">
+        <span class="sidebar-search-icon" aria-hidden="true" style="display:grid;place-items:center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input type="text" id="chat-search-input" placeholder="Поиск по чатам" autocomplete="off">
+      </div>
+
+      <button type="button" class="nav-btn active" id="home-btn" style="display:none;">🏠 Главная</button>
+
+      <div class="side-section">НЕДАВНИЕ</div>
       <div class="history-list" id="history-list"></div>
 
       <div class="sidebar-foot">
@@ -759,8 +1396,8 @@
             <div id="web-limit-bar" style="height:100%;width:0%;background:var(--accent);transition:width .3s ease;"></div>
           </div>
         </div>
-        <a href="/murr-AI.exe" class="apk-link">↓ Скачать murr AI (Windows EXE)</a>
-        <a href="/MeshWorker.apk" class="apk-link">↓ Скачать murr AI (Android APK)</a>
+        <a href="/murr-AI.exe" target="_blank" rel="noopener" class="apk-link">↓ Скачать murr AI (Windows EXE)</a>
+        <a href="/MeshWorker.apk" target="_blank" rel="noopener" class="apk-link">↓ Скачать murr AI (Android APK)</a>
         <div style="display:flex;align-items:center;gap:6px;width:100%;">
           <button type="button" class="nav-btn" id="settings-btn" style="flex:1;width:auto;min-width:0;white-space:nowrap;">⚙ Настройки</button>
           <button type="button" class="nav-btn" id="admin-panel-btn" title="Админ-панель: фидбэк и аккаунты" aria-label="Админ-панель" style="display:none;flex:0 0 36px;width:36px;height:36px;padding:0;justify-content:center;">👑</button>
@@ -775,47 +1412,117 @@
     <div class="workspace">
       <header>
         <div class="header-left">
-          <button type="button" class="mobile-menu-btn" id="menu-btn" aria-label="Меню">☰</button>
-          <div class="topbar-title" id="topbar-title">murr AI</div>
+          <button type="button" class="mobile-menu-btn" id="menu-btn" aria-label="Меню и история чатов">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="15" y2="16"/></svg>
+          </button>
+          <button type="button" id="sidebar-expand-btn" class="sidebar-expand-btn" title="Показать боковую панель" aria-label="Показать панель">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <div class="breadcrumb">
+            <span class="bc-root">Рабочее пространство</span>
+            <span class="bc-sep">/</span>
+            <span class="topbar-title" id="topbar-title">Новый чат</span>
+          </div>
         </div>
+
+        <div class="mobile-brand" aria-label="murr AI">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="56" height="56" rx="16" fill="var(--accent)"/>
+            <path d="M18 17L25 23C27.2 22.3 29.6 22 32 22C34.4 22 36.8 22.3 39 23L46 17L45.2 29.5C47.2 31.8 48.2 34.8 48.2 38C48.2 46 41 51 32 51C23 51 15.8 46 15.8 38C15.8 34.8 16.8 31.8 18.8 29.5L18 17Z" fill="#EFF7F3"/>
+          </svg>
+          <span>murr</span>
+          <span class="ai-badge">AI</span>
+        </div>
+
+        <button type="button" class="mobile-new-btn" id="mobile-new-chat-btn" title="Новый чат" aria-label="Новый чат">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+
         <div class="header-right">
-          <span class="status-pill"><span class="dot"></span><span id="model-status">Рядом, когда нужно</span></span>
-          <button type="button" class="win-btn" id="fullscreen-btn" title="Во весь экран (F11)">⛶</button>
+          <span id="model-status" style="display:none;">Рядом, когда нужно</span>
+          <div class="persona-dropdown" id="persona-dropdown">
+            <button type="button" class="persona-trigger" id="persona-trigger" aria-haspopup="listbox" aria-expanded="false" title="Характер и стиль murr AI">
+              <svg class="persona-star" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5L14.4 9.6L21.5 12L14.4 14.4L12 21.5L9.6 14.4L2.5 12L9.6 9.6L12 2.5Z"/>
+              </svg>
+              <span id="persona-label">Стандартный</span>
+              <svg class="persona-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="persona-menu" id="persona-menu" role="listbox">
+              <button type="button" class="persona-opt active" data-persona="default"><span>Стандартный</span><span class="opt-check">✓</span></button>
+              <button type="button" class="persona-opt" data-persona="coder"><span>Senior Кодер</span><span class="opt-check">✓</span></button>
+              <button type="button" class="persona-opt" data-persona="strict"><span>Строгий</span><span class="opt-check">✓</span></button>
+              <button type="button" class="persona-opt" data-persona="creative"><span>Креативный</span><span class="opt-check">✓</span></button>
+              <button type="button" class="persona-opt" data-persona="unfiltered"><span>Без фильтров</span><span class="opt-check">✓</span></button>
+            </div>
+          </div>
+          <button type="button" class="win-btn" id="export-chat-btn" title="Скачать чат в Markdown (.md)" aria-label="Скачать чат">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button type="button" class="win-btn" id="fullscreen-btn" title="Во весь экран (F11)" aria-label="Во весь экран">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
         </div>
       </header>
 
       <main id="chat">
         <div class="welcome" id="empty-state">
-          <svg width="48" height="48" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <path d="M12 10L23 20C25.8 19.1 28.8 18.6 32 18.6C35.2 18.6 38.2 19.1 41 20L52 10L51 27C53.6 30.3 55 34.3 55 38.5C55 49.3 44.7 56 32 56C19.3 56 9 49.3 9 38.5C9 34.3 10.4 30.3 13 27L12 10Z" fill="var(--accent)"/>
-            <path d="M21 37C22.4 39.2 25.6 39.2 27 37" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M40 31L41.5 34.8L45.3 36.3L41.5 37.8L40 41.6L38.5 37.8L34.7 36.3L38.5 34.8L40 31Z" fill="var(--bg)"/>
-          </svg>
+          <section class="hero-banner">
+            <div class="hero-left">
+              <div class="hero-badge"><span class="hero-dot"></span> ВАШ ИИ-АССИСТЕНТ</div>
+              <h1>Привет, я Murr.</h1>
+              <p class="welcome-sub">Помогу придумать, разобраться и сделать.<br>С чего начнём?</p>
+              <div class="hero-status">✦ Готов к разговору</div>
+            </div>
+            <div class="hero-mascot" aria-hidden="true">
+              <svg viewBox="0 0 140 130" fill="none" style="width:100%;height:100%;">
+                <path d="M22 14L47 36C54 33.4 61.8 32 70 32C78.2 32 86 33.4 93 36L118 14L115 53C121.5 60.8 125 70.5 125 80.5C125 106 101 122 70 122C39 122 15 106 15 80.5C15 70.5 18.5 60.8 25 53L22 14Z" fill="#84CFC0"/>
+                <path d="M41 78C45 83.5 53.5 83.5 57.5 78" stroke="#163B2E" stroke-width="5.2" stroke-linecap="round"/>
+                <path d="M90 62L93.8 71.5L103.3 75.3L93.8 79.1L90 88.6L86.2 79.1L76.7 75.3L86.2 71.5L90 62Z" fill="#163B2E"/>
+              </svg>
+            </div>
+          </section>
 
-          <h1>Меньше рутины.<br>Больше идей.</h1>
-          <p class="welcome-sub">Спросите, придумайте, разберитесь. А я помогу найти простое решение.</p>
+          <div class="quickstart-head">
+            <h2>С чего начнём?</h2>
+            <span class="quickstart-tag desktop-only">БЫСТРЫЙ СТАРТ</span>
+            <span class="quickstart-tag mobile-only">4 ИДЕИ</span>
+          </div>
 
-          <div class="section-label">С чего начнём?</div>
           <div class="cards-grid">
-            <button type="button" class="prompt-card chip" data-prompt="Помоги написать короткое и живое сообщение другу">
-              <span class="prompt-card-icon">✎</span>
+            <button type="button" class="prompt-card chip" data-prompt="Подкинь 5 свежих и нестандартных идей для проекта, подарка или выходных">
+              <div class="prompt-card-top">
+                <span class="prompt-icon-badge">💡</span>
+                <span class="prompt-arrow">↗</span>
+              </div>
+              <span class="prompt-card-title">Придумать идеи</span>
+              <span class="prompt-card-sub">Подарок, проект или выходные</span>
+            </button>
+            <button type="button" class="prompt-card chip" data-prompt="Помоги написать живой, понятный текст, письмо или пост">
+              <div class="prompt-card-top">
+                <span class="prompt-icon-badge">✎</span>
+                <span class="prompt-arrow">↗</span>
+              </div>
               <span class="prompt-card-title">Написать текст</span>
-              <span class="prompt-card-sub">От письма до поста</span>
+              <span class="prompt-card-sub">Письмо, пост или черновик</span>
             </button>
-            <button type="button" class="prompt-card chip" data-prompt="Подкинь 5 необычных идей для пет-проекта">
-              <span class="prompt-card-icon">💡</span>
-              <span class="prompt-card-title">Найти идею</span>
-              <span class="prompt-card-sub">Свежий взгляд на всё</span>
+            <button type="button" class="prompt-card chip" data-prompt="Объясни простыми словами, как устроены современные нейросети">
+              <div class="prompt-card-top">
+                <span class="prompt-icon-badge">📖</span>
+                <span class="prompt-arrow">↗</span>
+              </div>
+              <span class="prompt-card-title">Разобраться</span>
+              <span class="prompt-card-sub">Объяснить сложное простыми словами</span>
             </button>
-            <button type="button" class="prompt-card chip" data-prompt="Помоги спланировать неделю, чтобы всё успеть и не выгореть">
-              <span class="prompt-card-icon">🗓</span>
-              <span class="prompt-card-title">План на неделю</span>
-              <span class="prompt-card-sub">Спокойно и по делу</span>
-            </button>
-            <button type="button" class="prompt-card chip" data-prompt="Вычисли предел при x -> 0: (1 - cos(x)) / x^2">
-              <span class="prompt-card-icon">∑</span>
-              <span class="prompt-card-title">Решить задачу</span>
-              <span class="prompt-card-sub">С формулами и шагами</span>
+            <button type="button" class="prompt-card chip" data-prompt="Помоги составить пошаговый план на неделю, чтобы всё успеть и не выгореть">
+              <div class="prompt-card-top">
+                <span class="prompt-icon-badge">🗓</span>
+                <span class="prompt-arrow">↗</span>
+              </div>
+              <span class="prompt-card-title">Составить план</span>
+              <span class="prompt-card-sub">Разложить большую задачу по шагам</span>
             </button>
           </div>
 
@@ -833,15 +1540,38 @@
       </main>
 
       <footer>
-        <div id="attach-chips" style="display:none;flex-wrap:wrap;gap:6px;max-width:820px;width:100%;margin:0 auto 6px;"></div>
+        <div id="attach-chips" style="display:none;flex-wrap:wrap;gap:6px;max-width:920px;width:100%;margin:0 auto 6px;"></div>
         <form class="composer-card" id="composer">
-          <input type="file" id="file-input" multiple accept=".txt,.md,.py,.js,.ts,.tsx,.jsx,.json,.csv,.log,.html,.css,.xml,.yaml,.yml,.sql,.kt,.java,.c,.cpp,.h,.hpp,.go,.rs,.sh,.bat,.ps1,.ini,.cfg,.toml,.env" hidden>
-          <button type="button" id="attach-btn" title="Прикрепить файл или код" aria-label="Прикрепить файл" style="flex:0 0 34px;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-muted);display:grid;place-items:center;cursor:pointer;padding:0;font-size:16px;">📎</button>
-          <textarea id="input" rows="1" placeholder="Спросите что угодно или прикрепите код/файл..." autofocus></textarea>
-          <button type="submit" class="primary send-circle" id="send-btn" aria-label="Отправить">↑</button>
-          <button type="button" class="danger send-circle" id="stop-btn" hidden aria-label="Стоп">■</button>
+          <input type="file" id="file-input" multiple accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.py,.js,.ts,.tsx,.jsx,.json,.csv,.log,.html,.css,.xml,.yaml,.yml,.sql,.kt,.java,.c,.cpp,.h,.hpp,.go,.rs,.sh,.bat,.ps1,.ini,.cfg,.toml,.env" hidden>
+          <textarea id="input" rows="1" placeholder="Спросите что угодно..." autofocus></textarea>
+          <div class="composer-toolbar">
+            <div class="composer-left-tools">
+              <button type="button" id="attach-btn" class="tool-circle-btn" title="Прикрепить фото, файл или код (можно Ctrl+V)" aria-label="Прикрепить фото или файл">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <button type="button" id="web-search-btn" class="search-pill-btn" title="Нажмите, чтобы искать в интернете на каждый запрос (сейчас модель решает сама)" aria-label="Поиск в сети">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/></svg>
+                <span id="web-search-label">Поиск: Авто</span>
+              </button>
+              <button type="button" id="think-mode-btn" class="search-pill-btn" title="Размышления: Авто (модель сама решает, когда думать). Нажмите для переключения: Авто → Вкл → Выкл" aria-label="Режим размышлений">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.3h6c0-1 .3-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+                <span id="think-mode-label">Думать: Авто</span>
+              </button>
+            </div>
+            <div class="composer-right-tools">
+              <button type="button" id="mic-btn" class="tool-circle-btn" title="Голосовой ввод (надиктуйте текст)" aria-label="Голосовой ввод">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+              </button>
+              <button type="submit" class="primary send-circle" id="send-btn" aria-label="Отправить">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
+              <button type="button" class="danger send-circle" id="stop-btn" hidden aria-label="Стоп">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+              </button>
+            </div>
+          </div>
         </form>
-        <div class="footer-note">ИИ может ошибаться. Важное лучше проверить.</div>
+        <div class="footer-note">Murr может ошибаться. Проверяйте важное.</div>
       </footer>
     </div>
   </div>
@@ -857,6 +1587,14 @@
         <div class="theme-switch">
           <button type="button" id="theme-light-btn">Светлая</button>
           <button type="button" id="theme-dark-btn">Тёмная</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label><span>Стиль интерфейса</span></label>
+        <div class="theme-switch">
+          <button type="button" id="ui-liquid-btn">✨ Liquid Glass</button>
+          <button type="button" id="ui-classic-btn">Классический</button>
         </div>
       </div>
 
@@ -920,8 +1658,8 @@
       </div>
 
       <div class="field">
-        <label for="temp-range"><span>Температура</span><strong id="temp-val">0.8</strong></label>
-        <input id="temp-range" type="range" min="0.1" max="1.4" step="0.05" value="0.8">
+        <label for="temp-range"><span>Температура</span><strong id="temp-val">0.6</strong></label>
+        <input id="temp-range" type="range" min="0.1" max="1.4" step="0.05" value="0.6">
       </div>
 
       <div class="field">
@@ -932,6 +1670,20 @@
       <div class="field">
         <label for="topp-range"><span>Top-p</span><strong id="topp-val">0.9</strong></label>
         <input id="topp-range" type="range" min="0.5" max="1.0" step="0.05" value="0.9">
+      </div>
+
+      <div class="field" id="api-keys-section" style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px;">
+        <label><span>🔑 API-ключи (OpenAI-совместимый API)</span><strong id="api-keys-count" style="font-size:11.5px;color:var(--text-muted);"></strong></label>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.45;margin-bottom:6px;">
+          Подключайте murr AI в Cursor, Continue, Cline, OpenWebUI, Telegram-ботах или Python SDK.
+        </div>
+        <div class="mesh-row">
+          <input id="api-key-label-input" type="text" placeholder="Название ключа (напр. Cursor, Bot)">
+          <button type="button" id="create-api-key-btn">+ Создать</button>
+        </div>
+        <div id="api-keys-msg" style="font-size:12px;color:var(--accent-text);min-height:16px;"></div>
+        <div id="api-keys-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <pre id="api-usage-snippet" style="margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:11.5px;line-height:1.45;overflow-x:auto;color:var(--text-muted);user-select:all;"></pre>
       </div>
     </div>
     <div class="dialog-foot">
@@ -999,6 +1751,10 @@
       <div class="dialog-actions">
         <button type="button" class="primary" id="send-feedback-btn" style="width:100%;padding:11px;">Отправить отзыв</button>
       </div>
+      <div id="my-fb-section" style="display:none;border-top:1px solid var(--border);padding-top:12px;margin-top:4px;flex-direction:column;gap:8px;">
+        <div style="font-size:12.5px;font-weight:600;color:var(--text);">Мои обращения и ответы</div>
+        <div id="my-fb-list" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;"></div>
+      </div>
     </div>
   </dialog>
 
@@ -1065,6 +1821,8 @@
   <script>
     const STORAGE_KEY = "murr_ai_chats_v1";
     const THEME_KEY = "murr_ai_theme";
+    const UI_STYLE_KEY = "murr_ai_ui_style_v1";
+    const PERSONA_KEY = "murr_ai_persona_v1";
     const SYS_PROMPT_KEY = "murr_ai_sys_prompt";
     const WEB_TOKENS_KEY = "murr_ai_web_tokens_v1";
     const WEB_TOKEN_LIMIT = 1500;
@@ -1104,6 +1862,14 @@
 
     const themeLightBtn = document.getElementById("theme-light-btn");
     const themeDarkBtn = document.getElementById("theme-dark-btn");
+    const uiLiquidBtn = document.getElementById("ui-liquid-btn");
+    const uiClassicBtn = document.getElementById("ui-classic-btn");
+    const personaDropdown = document.getElementById("persona-dropdown");
+    const personaTrigger = document.getElementById("persona-trigger");
+    const personaLabelEl = document.getElementById("persona-label");
+    const personaMenuEl = document.getElementById("persona-menu");
+    const exportChatBtn = document.getElementById("export-chat-btn");
+    const micBtn = document.getElementById("mic-btn");
 
     const modelSelect = document.getElementById("model-select");
     const workerInput = document.getElementById("worker-input");
@@ -1132,9 +1898,20 @@
       themeDarkBtn.classList.toggle("active", t === "dark");
     }
 
+    function applyUiStyle(style) {
+      const s = style === "classic" ? "classic" : "liquid";
+      document.documentElement.setAttribute("data-ui", s);
+      localStorage.setItem(UI_STYLE_KEY, s);
+      if (uiLiquidBtn) uiLiquidBtn.classList.toggle("active", s === "liquid");
+      if (uiClassicBtn) uiClassicBtn.classList.toggle("active", s === "classic");
+    }
+
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    applyUiStyle(localStorage.getItem(UI_STYLE_KEY) || "liquid");
     themeLightBtn.addEventListener("click", () => applyTheme("light"));
     themeDarkBtn.addEventListener("click", () => applyTheme("dark"));
+    if (uiLiquidBtn) uiLiquidBtn.addEventListener("click", () => applyUiStyle("liquid"));
+    if (uiClassicBtn) uiClassicBtn.addEventListener("click", () => applyUiStyle("classic"));
 
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       const outside = (e, d) => {
@@ -1203,8 +1980,10 @@
       const stashBlock = (html) => { const key = `\u0001${blocks.length}\u0001`; blocks.push(html); return `\n${key}\n`; };
       let src = text
         .replace(/```([\s\S]*?)```/g, (_, code) => {
-          const clean = code.replace(/^[a-zA-Z0-9_-]+\n/, "");
-          return stashBlock(`<div class="code-wrap"><button type="button" class="code-copy-btn">⧉ Копировать код</button><pre><code>${escapeHtml(clean)}</code></pre></div>`);
+          const langMatch = code.match(/^([a-zA-Z0-9_+-]+)\n/);
+          const lang = langMatch ? langMatch[1].toLowerCase() : "txt";
+          const clean = langMatch ? code.slice(langMatch[0].length) : code;
+          return stashBlock(`<div class="code-wrap" data-lang="${escapeHtml(lang)}"><div style="position:absolute;top:8px;right:8px;display:flex;gap:5px;"><button type="button" class="code-dl-btn" style="position:static;padding:4px 8px;font-size:11px;border-radius:7px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-muted);cursor:pointer;">⬇ Файл</button><button type="button" class="code-copy-btn" style="position:static;">⧉ Копировать</button></div><pre><code>${escapeHtml(clean)}</code></pre></div>`);
         })
         .replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashBlock(renderMath(m, true)))
         .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stashBlock(renderMath(m, true)));
@@ -1256,6 +2035,51 @@
       return bubble;
     }
 
+    let activeTtsBtn = null;
+    function toggleSpeakText(text, btn) {
+      if (!("speechSynthesis" in window)) return;
+      if (activeTtsBtn === btn && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        btn.textContent = "🔊 Озвучить";
+        activeTtsBtn = null;
+        return;
+      }
+      window.speechSynthesis.cancel();
+      if (activeTtsBtn) activeTtsBtn.textContent = "🔊 Озвучить";
+      const clean = (text || "").replace(/```[\s\S]*?```/g, " [фрагмент кода] ").replace(/[*_`#>]/g, " ").trim();
+      if (!clean) return;
+      const utt = new SpeechSynthesisUtterance(clean.slice(0, 3500));
+      utt.lang = "ru-RU";
+      utt.rate = 1.05;
+      utt.onend = utt.onerror = () => {
+        btn.textContent = "🔊 Озвучить";
+        if (activeTtsBtn === btn) activeTtsBtn = null;
+      };
+      activeTtsBtn = btn;
+      btn.textContent = "⏹ Стоп";
+      window.speechSynthesis.speak(utt);
+    }
+
+    function downloadCodeBlock(codeText, lang) {
+      const extMap = {
+        python: "py", py: "py", javascript: "js", js: "js", typescript: "ts", ts: "ts",
+        tsx: "tsx", jsx: "jsx", html: "html", css: "css", json: "json", sql: "sql",
+        bash: "sh", sh: "sh", shell: "sh", powershell: "ps1", ps1: "ps1", bat: "bat",
+        cpp: "cpp", c: "c", java: "java", kotlin: "kt", kt: "kt", go: "go", rust: "rs",
+        yaml: "yml", yml: "yml", xml: "xml", markdown: "md", md: "md", csv: "csv", txt: "txt",
+      };
+      const ext = extMap[lang] || "txt";
+      const blob = new Blob([codeText], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `murr-ai-file.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     function attachAssistantFooter(bubble, rawText, metaText) {
       bubble.dataset.raw = rawText || "";
       let foot = bubble.parentElement.querySelector(".msg-footer");
@@ -1271,6 +2095,38 @@
       copyBtn.textContent = "⧉ Копировать";
       copyBtn.addEventListener("click", () => copyTextToClipboard(bubble.dataset.raw || bubble.innerText, copyBtn));
       foot.appendChild(copyBtn);
+
+      if ("speechSynthesis" in window) {
+        const ttsBtn = document.createElement("button");
+        ttsBtn.type = "button";
+        ttsBtn.className = "copy-msg-btn";
+        ttsBtn.textContent = "🔊 Озвучить";
+        ttsBtn.addEventListener("click", () => toggleSpeakText(bubble.dataset.raw || bubble.innerText, ttsBtn));
+        foot.appendChild(ttsBtn);
+      }
+
+      const regenBtn = document.createElement("button");
+      regenBtn.type = "button";
+      regenBtn.className = "copy-msg-btn";
+      regenBtn.textContent = "🔄 Заново";
+      regenBtn.title = "Перегенерировать ответ";
+      regenBtn.addEventListener("click", () => {
+        if (abortController || messages.length < 2) return;
+        const lastAssistant = messages[messages.length - 1];
+        if (lastAssistant.role === "assistant") messages.pop();
+        const lastUser = messages[messages.length - 1];
+        if (!lastUser || lastUser.role !== "user") return;
+        const promptToRetry = typeof lastUser.content === "string" ? lastUser.content : "";
+        messages.pop();
+        const rows = chatEl.querySelectorAll(".msg");
+        if (rows.length >= 2) {
+          rows[rows.length - 1].remove();
+          rows[rows.length - 2].remove();
+        }
+        sendMessage(promptToRetry);
+      });
+      foot.appendChild(regenBtn);
+
       if (metaText) {
         const metaEl = document.createElement("span");
         metaEl.style.fontSize = "11.5px";
@@ -1283,8 +2139,16 @@
     chatEl.addEventListener("click", (e) => {
       const codeBtn = e.target.closest(".code-copy-btn");
       if (codeBtn) {
-        const codeEl = codeBtn.parentElement.querySelector("code");
+        const wrap = codeBtn.closest(".code-wrap");
+        const codeEl = wrap?.querySelector("code");
         if (codeEl) copyTextToClipboard(codeEl.textContent || "", codeBtn);
+        return;
+      }
+      const dlBtn = e.target.closest(".code-dl-btn");
+      if (dlBtn) {
+        const wrap = dlBtn.closest(".code-wrap");
+        const codeEl = wrap?.querySelector("code");
+        if (codeEl) downloadCodeBlock(codeEl.textContent || "", wrap?.dataset?.lang || "txt");
       }
     });
 
@@ -1314,17 +2178,115 @@
     }
 
     let attachedFiles = [];
+    let attachedImages = [];
+    let webSearchEnabled = false;
+    let thinkMode = "auto";
     const fileInputEl = document.getElementById("file-input");
     const attachBtnEl = document.getElementById("attach-btn");
+    const webSearchBtnEl = document.getElementById("web-search-btn");
+    const webSearchLabelEl = document.getElementById("web-search-label");
+    const thinkModeBtnEl = document.getElementById("think-mode-btn");
+    const thinkModeLabelEl = document.getElementById("think-mode-label");
     const attachChipsEl = document.getElementById("attach-chips");
+    const chatSearchInput = document.getElementById("chat-search-input");
+    const sidebarCollapseBtn = document.getElementById("sidebar-collapse-btn");
+    const sidebarExpandBtn = document.getElementById("sidebar-expand-btn");
+    const mobileNewChatBtn = document.getElementById("mobile-new-chat-btn");
+
+    if (webSearchBtnEl) {
+      webSearchBtnEl.addEventListener("click", () => {
+        webSearchEnabled = !webSearchEnabled;
+        webSearchBtnEl.classList.toggle("active", webSearchEnabled);
+        if (webSearchLabelEl) webSearchLabelEl.textContent = webSearchEnabled ? "Поиск: Вкл" : "Поиск: Авто";
+        webSearchBtnEl.title = webSearchEnabled
+          ? "Принудительный поиск в интернете включён (нажмите для Авто)"
+          : "Нажмите, чтобы искать в интернете на каждый запрос (сейчас модель решает сама)";
+      });
+    }
+
+    if (thinkModeBtnEl) {
+      const thinkOrder = ["auto", "on", "off"];
+      const thinkLabels = { auto: "Думать: Авто", on: "Думать: Вкл", off: "Думать: Выкл" };
+      const thinkTitles = {
+        auto: "Размышления: Авто (модель сама решает, когда думать над сложными вопросами)",
+        on: "Размышления: Вкл (модель будет глубоко думать на каждый запрос)",
+        off: "Размышления: Выкл (максимально быстрые ответы без обдумывания)",
+      };
+      thinkModeBtnEl.addEventListener("click", () => {
+        thinkMode = thinkOrder[(thinkOrder.indexOf(thinkMode) + 1) % thinkOrder.length];
+        thinkModeBtnEl.classList.toggle("active", thinkMode === "on");
+        thinkModeBtnEl.classList.toggle("muted", thinkMode === "off");
+        if (thinkModeLabelEl) thinkModeLabelEl.textContent = thinkLabels[thinkMode];
+        thinkModeBtnEl.title = thinkTitles[thinkMode];
+      });
+    }
+
+    if (chatSearchInput) {
+      chatSearchInput.addEventListener("input", () => renderHistoryList());
+    }
+    if (sidebarCollapseBtn && sidebarExpandBtn) {
+      sidebarCollapseBtn.addEventListener("click", () => {
+        sidebarEl.classList.add("collapsed");
+        sidebarExpandBtn.style.display = "grid";
+      });
+      sidebarExpandBtn.addEventListener("click", () => {
+        sidebarEl.classList.remove("collapsed");
+        sidebarExpandBtn.style.display = "none";
+      });
+    }
+    if (mobileNewChatBtn) {
+      mobileNewChatBtn.addEventListener("click", startNewChat);
+    }
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        startNewChat();
+      }
+    });
+
+    function compressImageToDataUrl(file, maxSide = 1024, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            const scale = maxSide / Math.max(width, height);
+            width = Math.max(1, Math.round(width * scale));
+            height = Math.max(1, Math.round(height * scale));
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = (err) => { URL.revokeObjectURL(objUrl); reject(err); };
+        img.src = objUrl;
+      });
+    }
 
     function renderAttachChips() {
       attachChipsEl.innerHTML = "";
-      if (!attachedFiles.length) {
+      if (!attachedFiles.length && !attachedImages.length) {
         attachChipsEl.style.display = "none";
         return;
       }
       attachChipsEl.style.display = "flex";
+      attachedImages.forEach((im, idx) => {
+        const chip = document.createElement("span");
+        chip.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:4px 9px 4px 5px;border-radius:12px;background:var(--bg-elevated);border:1px solid var(--border);font-size:12px;color:var(--text);";
+        chip.innerHTML = `<img src="${im.dataUrl}" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:7px;"><span>${escapeHtml(im.name)}</span>`;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "✕";
+        rm.style.cssText = "border:none;background:none;color:var(--text-muted);cursor:pointer;padding:0 2px;font-size:12px;";
+        rm.onclick = () => { attachedImages.splice(idx, 1); renderAttachChips(); };
+        chip.appendChild(rm);
+        attachChipsEl.appendChild(chip);
+      });
       attachedFiles.forEach((f, idx) => {
         const chip = document.createElement("span");
         chip.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:var(--bg-elevated);border:1px solid var(--border);font-size:12px;color:var(--text);";
@@ -1339,11 +2301,18 @@
       });
     }
 
-    attachBtnEl.addEventListener("click", () => fileInputEl.click());
-    fileInputEl.addEventListener("change", async () => {
-      const files = Array.from(fileInputEl.files || []).slice(0, 4);
+    async function handleIncomingFiles(fileList) {
+      const files = Array.from(fileList || []).slice(0, 4);
       for (const file of files) {
-        if (attachedFiles.length >= 4) break;
+        if (file.type && file.type.startsWith("image/")) {
+          if (attachedImages.length >= 3) break;
+          try {
+            const dataUrl = await compressImageToDataUrl(file);
+            attachedImages.push({ name: file.name || "photo.jpg", dataUrl });
+          } catch (_) {}
+          continue;
+        }
+        if (attachedFiles.length >= 4) continue;
         if (file.size > 250 * 1024) {
           alert(`Файл "${file.name}" больше 250 КБ — выберите текстовый файл или фрагмент кода поменьше.`);
           continue;
@@ -1353,13 +2322,27 @@
           attachedFiles.push({ name: file.name, content: text.slice(0, 40000) });
         } catch (_) {}
       }
-      fileInputEl.value = "";
       renderAttachChips();
+    }
+
+    attachBtnEl.addEventListener("click", () => fileInputEl.click());
+    fileInputEl.addEventListener("change", async () => {
+      await handleIncomingFiles(fileInputEl.files);
+      fileInputEl.value = "";
+    });
+    inputEl.addEventListener("paste", async (e) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgs = items.filter((it) => it.type && it.type.startsWith("image/")).map((it) => it.getAsFile()).filter(Boolean);
+      if (imgs.length) {
+        e.preventDefault();
+        await handleIncomingFiles(imgs);
+      }
     });
 
     async function sendMessage(text) {
       let trimmed = text.trim();
-      if ((!trimmed && !attachedFiles.length) || abortController) return;
+      if ((!trimmed && !attachedFiles.length && !attachedImages.length) || abortController) return;
+      const imgsToSend = attachedImages.slice();
       if (attachedFiles.length) {
         const blocks = attachedFiles.map((f) => {
           const ext = (f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -1367,35 +2350,135 @@
         }).join("\n\n");
         trimmed = trimmed ? `${trimmed}\n\n${blocks}` : blocks;
         attachedFiles = [];
-        renderAttachChips();
       }
+      if (imgsToSend.length) {
+        attachedImages = [];
+      }
+      renderAttachChips();
       if (getWebTokensUsed() >= WEB_TOKEN_LIMIT) {
         limitDialogEl.showModal();
         return;
       }
       inputEl.value = "";
       inputEl.style.height = "auto";
-      messages.push({ role: "user", content: trimmed });
-      appendMessage("user", trimmed);
+
+      const displayPrompt = trimmed || "Что изображено на этом фото?";
+      const apiMessages = messages.map((m) => ({ role: m.role, content: m.content }));
+      if (imgsToSend.length) {
+        const parts = [{ type: "text", text: displayPrompt }];
+        imgsToSend.forEach((im) => parts.push({ type: "image_url", image_url: { url: im.dataUrl } }));
+        apiMessages.push({ role: "user", content: parts });
+        messages.push({ role: "user", content: `${displayPrompt}\n\n[📷 Прикреплено фото: ${imgsToSend.map((i) => i.name).join(", ")}]` });
+      } else {
+        apiMessages.push({ role: "user", content: displayPrompt });
+        messages.push({ role: "user", content: displayPrompt });
+      }
+
+      const userBubble = appendMessage("user", displayPrompt);
+      if (imgsToSend.length && userBubble) {
+        const gal = document.createElement("div");
+        gal.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;";
+        imgsToSend.forEach((im) => {
+          const el = document.createElement("img");
+          el.src = im.dataUrl;
+          el.alt = im.name;
+          el.style.cssText = "max-width:220px;max-height:180px;border-radius:10px;border:1px solid var(--border);object-fit:cover;";
+          gal.appendChild(el);
+        });
+        userBubble.appendChild(gal);
+      }
+
       const bubble = appendMessage("assistant", "", true);
       setGenerating(true);
 
       abortController = new AbortController();
       let reply = "";
+      let thinkingText = "";
+      let thinkingActive = false;
+      let thinkingSec = 0;
+      let thinkT0 = 0;
+      let thinkOpenByUser = false;
+      let searchQueryLabel = "";
+      let searchSourcesList = [];
+      let sourcesHtml = "";
       let chunkCount = 0;
       let finalMeta = null;
       const t0 = performance.now();
+
+      function buildThinkBoxHtml() {
+        if (!thinkingActive && !thinkingText) return "";
+        const elapsed = thinkingActive
+          ? Math.max(0.1, (performance.now() - thinkT0) / 1000).toFixed(1)
+          : (thinkingSec > 0 ? thinkingSec.toFixed(1) : "0.1");
+        const dotCls = thinkingActive ? "think-dot pulsing" : "think-dot";
+        const label = thinkingActive
+          ? `Думаю... ${elapsed} с`
+          : `Размышляла ${elapsed} с`;
+        const openAttr = thinkOpenByUser ? " open" : "";
+        const bodyTxt = thinkingText
+          ? escapeHtml(thinkingText)
+          : "Анализирую задачу...";
+        return `<details class="think-box"${openAttr} ontoggle="this.dataset.userToggled='1'">
+          <summary><span class="${dotCls}"></span><span>${label}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);">${thinkOpenByUser ? "Скрыть ▴" : "Показать ▾"}</span></summary>
+          <div class="think-body">${bodyTxt}</div>
+        </details>`;
+      }
+
+      function renderLiveBubble() {
+        const prevDetails = bubble.querySelector("details.think-box");
+        if (prevDetails && prevDetails.dataset.userToggled === "1") {
+          thinkOpenByUser = prevDetails.open;
+        }
+        bubble.innerHTML = sourcesHtml + buildThinkBoxHtml() + renderText(reply);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      const thinkTicker = setInterval(() => {
+        if (thinkingActive) renderLiveBubble();
+      }, 450);
+
+      function buildSearchBoxHtml(isSearching) {
+        if (!searchQueryLabel && !searchSourcesList.length) return "";
+        const qClean = (searchQueryLabel || displayPrompt.slice(0, 70)).replace(/^🔍\s*Ищу в интернете:?\s*/i, "").replace(/\.\.\.$/, "").trim();
+        if (isSearching && !searchSourcesList.length) {
+          return `<div style="margin-bottom:10px;padding:8px 11px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);font-size:12.5px;color:var(--accent-text);display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;"></span>
+            <span><strong>Ищу в интернете</strong>${qClean ? `: «${escapeHtml(qClean)}»` : "..."}</span>
+          </div>`;
+        }
+        const items = searchSourcesList.map((s) => {
+          let host = "";
+          try { if (s.url) host = new URL(s.url).hostname.replace(/^www\./, ""); } catch (_) {}
+          const title = escapeHtml((s.title || host || "Источник").slice(0, 56));
+          const badge = host ? `<strong style="color:var(--accent-text);font-weight:600;">${escapeHtml(host)}</strong> · ` : "";
+          if (s.url) {
+            return `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:9px;background:var(--bg-surface);border:1px solid var(--border);font-size:11.5px;color:var(--text);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🌐 ${badge}${title}</a>`;
+          }
+          return `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:9px;background:var(--bg-surface);border:1px solid var(--border);font-size:11.5px;color:var(--text-muted);">🌐 ${title}</span>`;
+        }).join("");
+        const headText = isSearching
+          ? `Изучаю ресурсы (${searchSourcesList.length})${qClean ? ` · «${escapeHtml(qClean)}»` : ""}`
+          : `Поиск в интернете · ${searchSourcesList.length} ресурс.${qClean ? ` · «${escapeHtml(qClean)}»` : ""}`;
+        return `<details open style="margin-bottom:10px;padding:8px 11px;border-radius:11px;background:var(--bg-elevated);border:1px solid var(--border);">
+          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--accent-text);list-style:none;display:flex;align-items:center;gap:6px;">
+            <span>🔎</span><span>${headText}</span>
+          </summary>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">${items}</div>
+        </details>`;
+      }
 
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages,
+            messages: apiMessages,
             system_prompt: sysPromptEl.value,
             temperature: parseFloat(tempRange.value),
             max_new_tokens: parseInt(lenRange.value, 10),
             top_p: parseFloat(toppRange.value),
+            web_search: webSearchEnabled,
+            think_mode: thinkMode,
           }),
           signal: abortController.signal,
         });
@@ -1403,7 +2486,7 @@
           let errMsg = `HTTP ${res.status}`;
           try { const j = await res.json(); if (j.error) errMsg = j.error; } catch (_) {}
           reply = `[Ошибка: ${errMsg}]`;
-          bubble.innerHTML = renderText(reply);
+          renderLiveBubble();
           return;
         }
         const reader = res.body.getReader();
@@ -1418,17 +2501,56 @@
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             const payload = JSON.parse(line.slice(6));
-            if (payload.queue && !reply) {
+            if (payload.status) {
+              searchQueryLabel = payload.status;
+              sourcesHtml = buildSearchBoxHtml(true);
+              renderLiveBubble();
+            }
+            if (Array.isArray(payload.sources) && payload.sources.length) {
+              searchSourcesList = payload.sources;
+              sourcesHtml = buildSearchBoxHtml(!reply);
+              renderLiveBubble();
+            }
+            if (payload.thinking_start) {
+              thinkingActive = true;
+              if (!thinkT0) thinkT0 = performance.now();
+              renderLiveBubble();
+            }
+            if (payload.thinking) {
+              if (!thinkingActive) {
+                thinkingActive = true;
+                if (!thinkT0) thinkT0 = performance.now();
+              }
+              thinkingText += payload.thinking;
+              renderLiveBubble();
+            }
+            if (payload.thinking_done) {
+              thinkingActive = false;
+              thinkingSec = payload.thinking_sec || (thinkT0 ? (performance.now() - thinkT0) / 1000 : 0.1);
+              renderLiveBubble();
+            }
+            if (payload.queue && !reply && !thinkingActive) {
               bubble.innerHTML = `<span style="color:var(--text-muted);font-size:13px;">⏳ В очереди (позиция ${payload.queue}) — сейчас отвечаю другим пользователям...</span>`;
               chatEl.scrollTop = chatEl.scrollHeight;
             }
             if (payload.token) {
+              if (thinkingActive) {
+                thinkingActive = false;
+                thinkingSec = thinkT0 ? (performance.now() - thinkT0) / 1000 : 0.1;
+              }
+              if (chunkCount === 0 && searchSourcesList.length) {
+                sourcesHtml = buildSearchBoxHtml(false);
+              }
               chunkCount += 1;
               reply += payload.token;
-              bubble.innerHTML = renderText(reply);
-              chatEl.scrollTop = chatEl.scrollHeight;
+              renderLiveBubble();
             }
             if (payload.done) {
+              if (thinkingActive) {
+                thinkingActive = false;
+                thinkingSec = thinkT0 ? (performance.now() - thinkT0) / 1000 : 0.1;
+                renderLiveBubble();
+              }
               const el = payload.elapsed ?? (performance.now() - t0) / 1000;
               const toks = payload.tokens ?? chunkCount;
               const tps = payload.tps ?? (el > 0 ? toks / el : 0);
@@ -1439,19 +2561,25 @@
             }
             if (payload.error) {
               reply += `\n[Ошибка: ${payload.error}]`;
-              bubble.innerHTML = renderText(reply);
+              renderLiveBubble();
             }
           }
         }
       } catch (err) {
         if (err.name !== "AbortError") {
           reply += `\n[Ошибка сети: ${err.message}]`;
-          bubble.innerHTML = renderText(reply);
+          renderLiveBubble();
         }
       } finally {
+        clearInterval(thinkTicker);
+        if (thinkingActive) {
+          thinkingActive = false;
+          thinkingSec = thinkT0 ? (performance.now() - thinkT0) / 1000 : 0.1;
+          renderLiveBubble();
+        }
         bubble.classList.remove("streaming-cursor");
         attachAssistantFooter(bubble, reply.trim(), finalMeta || "");
-        messages.push({ role: "assistant", content: reply.trim(), meta: finalMeta || "" });
+        messages.push({ role: "assistant", content: reply.trim(), meta: finalMeta || "", thinking: thinkingText.trim(), thinkingSec });
         saveCurrentChat();
         abortController = null;
         setGenerating(false);
@@ -1545,7 +2673,16 @@
       emptyEl.style.display = "none";
       messages.forEach((m) => {
         const b = appendMessage(m.role, m.content, false);
-        if (m.role === "assistant") attachAssistantFooter(b, m.content, m.meta || "");
+        if (m.role === "assistant") {
+          if (m.thinking) {
+            const sec = m.thinkingSec ? Number(m.thinkingSec).toFixed(1) : "0.1";
+            const thinkEl = document.createElement("details");
+            thinkEl.className = "think-box";
+            thinkEl.innerHTML = `<summary><span class="think-dot"></span><span>Размышляла ${sec} с</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Показать ▾</span></summary><div class="think-body">${escapeHtml(m.thinking)}</div>`;
+            b.prepend(thinkEl);
+          }
+          attachAssistantFooter(b, m.content, m.meta || "");
+        }
       });
       topbarTitle.textContent = found.title || "Чат";
       closeDrawer();
@@ -1558,7 +2695,7 @@
       messages = [];
       chatEl.querySelectorAll(".msg").forEach((n) => n.remove());
       emptyEl.style.display = "flex";
-      topbarTitle.textContent = "murr AI";
+      topbarTitle.textContent = "Новый чат";
       closeDrawer();
       updateResumeCard();
       renderHistoryList();
@@ -1568,11 +2705,15 @@
     function renderHistoryList() {
       historyListEl.innerHTML = "";
       homeBtn.classList.toggle("active", !currentChatId);
-      if (!savedChats.length) {
-        historyListEl.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);padding:8px 10px;">История пока пуста.</div>`;
+      const q = (chatSearchInput?.value || "").trim().toLowerCase();
+      const filtered = q
+        ? savedChats.filter((c) => (c.title || "Чат").toLowerCase().includes(q))
+        : savedChats;
+      if (!filtered.length) {
+        historyListEl.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);padding:8px 10px;">${q ? "Ничего не найдено." : "История пока пуста."}</div>`;
         return;
       }
-      savedChats.forEach((c) => {
+      filtered.forEach((c) => {
         const row = document.createElement("div");
         row.className = "history-item" + (c.id === currentChatId ? " active" : "");
         const title = document.createElement("span");
@@ -1674,7 +2815,8 @@
       document.getElementById("pool-total-val").textContent = fmtGb(pool.total_mb || 0);
       document.getElementById("pool-vram-val").textContent = fmtGb(pool.vram_mb || 0);
       document.getElementById("pool-ram-val").textContent = fmtGb(pool.ram_mb || 0);
-      document.getElementById("pool-nodes-badge").textContent = `Узлов онлайн: ${pool.nodes_online || 1}${pool.admin_nodes ? ` · 👑 Админов: ${pool.admin_nodes}` : ""}`;
+      const hostTag = pool.host_gpu ? ` · ${pool.host_gpu}` : "";
+      document.getElementById("pool-nodes-badge").textContent = `Узлов онлайн: ${pool.nodes_online || 1}${pool.admin_nodes ? ` · 👑 Админов: ${pool.admin_nodes}` : ""}${hostTag}`;
       document.getElementById("pool-vram-bar").style.width = `${vramPct}%`;
       document.getElementById("pool-ram-bar").style.width = `${ramPct}%`;
       const stratEl = document.getElementById("pool-strategy-text");
@@ -1747,7 +2889,126 @@
       else document.exitFullscreen?.();
     });
 
-    settingsBtn.addEventListener("click", () => { closeDrawer(); loadMeshInfo(); dialogEl.showModal(); });
+    function renderApiUsageSnippet(sampleKey) {
+      const el = document.getElementById("api-usage-snippet");
+      if (!el) return;
+      const base = (window.location.origin || "http://127.0.0.1:7860") + "/v1";
+      const k = sampleKey || "murr_sk_ваш_ключ";
+      el.textContent = `from openai import OpenAI\nclient = OpenAI(base_url="${base}", api_key="${k}")\nresp = client.chat.completions.create(\n    model="murr-ai",\n    messages=[{"role": "user", "content": "Привет!"}]\n)`;
+    }
+
+    async function loadApiKeys() {
+      const listEl = document.getElementById("api-keys-list");
+      const countEl = document.getElementById("api-keys-count");
+      const msgEl = document.getElementById("api-keys-msg");
+      if (!listEl) return;
+      renderApiUsageSnippet("");
+      if (!authToken) {
+        countEl.textContent = "нужен вход";
+        listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Войдите в аккаунт, чтобы создавать и управлять API-ключами.</div>`;
+        return;
+      }
+      try {
+        const res = await fetch("/api/keys", { headers: getAuthHeaders() });
+        const data = await res.json();
+        if (!res.ok) {
+          msgEl.textContent = data.error || "Ошибка загрузки ключей";
+          return;
+        }
+        const keys = data.keys || [];
+        countEl.textContent = `${keys.length} / 5`;
+        if (keys.length) renderApiUsageSnippet(keys[0].key);
+        listEl.innerHTML = "";
+        if (!keys.length) {
+          listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Ключей пока нет. Нажмите «+ Создать», чтобы выпустить первый ключ.</div>`;
+          return;
+        }
+        keys.forEach((item) => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);font-size:12px;";
+          const left = document.createElement("div");
+          left.style.cssText = "min-width:0;flex:1;";
+          const title = document.createElement("div");
+          title.style.cssText = "font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;";
+          title.textContent = item.label || "API Key";
+          const stats = document.createElement("span");
+          stats.style.cssText = "font-weight:400;font-size:11px;color:var(--text-muted);";
+          stats.textContent = `· ${item.requests_count || 0} запр. · ${item.tokens_used || 0} ток.`;
+          title.appendChild(stats);
+          const code = document.createElement("div");
+          code.style.cssText = "font-family:monospace;font-size:11.5px;color:var(--accent-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+          code.textContent = item.key;
+          left.append(title, code);
+          const btns = document.createElement("div");
+          btns.style.cssText = "display:flex;gap:4px;flex-shrink:0;";
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.textContent = "Копир.";
+          copyBtn.style.cssText = "padding:4px 8px;font-size:11.5px;";
+          copyBtn.addEventListener("click", () => {
+            navigator.clipboard?.writeText(item.key);
+            copyBtn.textContent = "✓";
+            setTimeout(() => (copyBtn.textContent = "Копир."), 1400);
+          });
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.textContent = "✕";
+          delBtn.title = "Отозвать ключ";
+          delBtn.style.cssText = "padding:4px 8px;font-size:11.5px;";
+          delBtn.addEventListener("click", async () => {
+            await fetch("/api/keys/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+              body: JSON.stringify({ key: item.key }),
+            });
+            loadApiKeys();
+          });
+          btns.append(copyBtn, delBtn);
+          row.append(left, btns);
+          listEl.appendChild(row);
+        });
+      } catch (_) {}
+    }
+
+    document.getElementById("create-api-key-btn")?.addEventListener("click", async () => {
+      const inp = document.getElementById("api-key-label-input");
+      const msgEl = document.getElementById("api-keys-msg");
+      if (!authToken) {
+        msgEl.textContent = "Сначала войдите в аккаунт";
+        return;
+      }
+      msgEl.textContent = "Создание ключа...";
+      try {
+        const res = await fetch("/api/keys/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+          body: JSON.stringify({ label: (inp?.value || "").trim() || "API Key" }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          msgEl.textContent = data.error || "Не удалось создать ключ";
+          return;
+        }
+        if (inp) inp.value = "";
+        msgEl.textContent = "✓ Ключ создан! Можно копировать.";
+        loadApiKeys();
+      } catch (_) {
+        msgEl.textContent = "Ошибка сети";
+      }
+    });
+
+    let settingsMeshTimer = null;
+    settingsBtn.addEventListener("click", () => {
+      closeDrawer();
+      loadMeshInfo();
+      loadApiKeys();
+      dialogEl.showModal();
+      clearInterval(settingsMeshTimer);
+      settingsMeshTimer = setInterval(() => {
+        if (dialogEl.open) loadMeshInfo();
+        else { clearInterval(settingsMeshTimer); settingsMeshTimer = null; }
+      }, 6000);
+    });
     closeSettingsBtn.addEventListener("click", () => dialogEl.close());
     closeLimitBtn.addEventListener("click", () => limitDialogEl.close());
     saveSettingsBtn.addEventListener("click", () => {
@@ -1756,8 +3017,7 @@
     });
     sysPromptEl.addEventListener("input", () => localStorage.setItem(SYS_PROMPT_KEY, sysPromptEl.value));
     resetSysBtn.addEventListener("click", () => {
-      sysPromptEl.value = defaultSystem;
-      localStorage.removeItem(SYS_PROMPT_KEY);
+      applyPersona("default", true);
     });
 
     tempRange.addEventListener("input", () => { tempVal.textContent = tempRange.value; });
@@ -1938,11 +3198,67 @@
     });
     const firstFbCat = document.querySelector(".fb-cat.active");
     if (firstFbCat) { firstFbCat.style.background = "var(--accent-soft)"; firstFbCat.style.color = "var(--accent-text)"; }
+    async function loadMyFeedback(markSeen = false) {
+      const sec = document.getElementById("my-fb-section");
+      const list = document.getElementById("my-fb-list");
+      if (!authToken || !sec || !list) return;
+      try {
+        const res = await fetch(`/api/feedback/my${markSeen ? "?mark_seen=1" : ""}`, { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = data.items || [];
+        const unread = data.unread_replies || 0;
+        let dot = feedbackBtn.querySelector(".fb-unread-dot");
+        if (unread > 0) {
+          if (!dot) {
+            dot = document.createElement("span");
+            dot.className = "fb-unread-dot";
+            dot.style.cssText = "position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg-surface);";
+            feedbackBtn.style.position = "relative";
+            feedbackBtn.appendChild(dot);
+          }
+          feedbackBtn.title = `Обратная связь (есть новый ответ: ${unread})`;
+        } else {
+          if (dot) dot.remove();
+          feedbackBtn.title = "Обратная связь";
+        }
+        if (!items.length) {
+          sec.style.display = "none";
+          return;
+        }
+        sec.style.display = "flex";
+        list.innerHTML = "";
+        items.forEach((it) => {
+          const card = document.createElement("div");
+          card.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;";
+          const replyBlock = it.admin_reply
+            ? `<div style="margin-top:4px;padding:8px 10px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent);color:var(--text);">
+                <div style="font-size:11px;font-weight:600;color:var(--accent-text);margin-bottom:2px;">👑 Ответ разработчика · ${escapeHtml(it.admin_reply_at || "")}</div>
+                <div style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(it.admin_reply)}</div>
+               </div>`
+            : `<div style="font-size:11px;color:var(--text-muted);">Ожидает ответа...</div>`;
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">
+              <span>${escapeHtml(it.category || "Отзыв")}</span>
+              <span>${escapeHtml(it.timestamp || "")}</span>
+            </div>
+            <div style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(it.message || "")}</div>
+            ${replyBlock}
+          `;
+          list.appendChild(card);
+        });
+      } catch (_) {}
+    }
+
     feedbackBtn.addEventListener("click", () => {
       fbStatusEl.textContent = "";
       feedbackDialog.showModal();
+      loadMyFeedback(true);
       closeDrawer();
     });
+    if (authToken) {
+      setTimeout(() => loadMyFeedback(false), 1800);
+    }
     closeFeedbackBtn.addEventListener("click", () => feedbackDialog.close());
     sendFeedbackBtn.addEventListener("click", async () => {
       const msg = (fbMessageEl.value || "").trim();
@@ -1993,15 +3309,51 @@
       admFbList.innerHTML = fbs.length ? "" : `<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:24px;">Отзывов пока нет</div>`;
       fbs.forEach((fb) => {
         const card = document.createElement("div");
-        card.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;";
+        card.style.cssText = "background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;";
         const contact = fb.contact ? ` · Контакт: ${escapeHtml(fb.contact)}` : "";
+        const existingReply = fb.admin_reply
+          ? `<div style="padding:7px 10px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent);font-size:12.5px;">
+              <div style="font-size:11px;font-weight:600;color:var(--accent-text);margin-bottom:2px;">👑 Ваш ответ · ${escapeHtml(fb.admin_reply_at || "")}</div>
+              <div style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(fb.admin_reply)}</div>
+             </div>`
+          : "";
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-muted);">
             <span><strong style="color:var(--accent-text);">@${escapeHtml(fb.username || "гость")}</strong> · ${escapeHtml(fb.category || "Отзыв")} · ${escapeHtml(fb.source || "")}${contact}</span>
             <span>${escapeHtml(fb.timestamp || "")}</span>
           </div>
           <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${escapeHtml(fb.message || "")}</div>
+          ${existingReply}
         `;
+        const replyRow = document.createElement("div");
+        replyRow.style.cssText = "display:flex;gap:6px;margin-top:2px;";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.placeholder = fb.admin_reply ? "Обновить ответ..." : `Ответить @${fb.username || "пользователю"}...`;
+        inp.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text);font-size:12.5px;";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Ответить";
+        btn.style.cssText = "padding:6px 11px;font-size:12px;";
+        btn.onclick = async () => {
+          const txt = (inp.value || "").trim();
+          if (!txt) return;
+          btn.disabled = true;
+          try {
+            const r = await fetch("/api/admin/feedback/reply", {
+              method: "POST",
+              headers: getAdminHeaders({ "Content-Type": "application/json" }),
+              body: JSON.stringify({ id: fb.id, reply: txt }),
+            });
+            const d = await r.json();
+            if (d.overview) renderAdminOverview(d.overview);
+          } finally {
+            btn.disabled = false;
+          }
+        };
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") btn.click(); });
+        replyRow.append(inp, btn);
+        card.appendChild(replyRow);
         admFbList.appendChild(card);
       });
 
@@ -2060,12 +3412,136 @@
       });
     }
 
+    const PERSONA_LABELS = {
+      default: "Стандартный",
+      coder: "Senior Кодер",
+      strict: "Строгий",
+      creative: "Креативный",
+      unfiltered: "Без фильтров",
+    };
+
+    const PERSONA_PROMPTS = {
+      default: "",
+      coder: "Ты Senior-разработчик и архитектор ПО. Отвечай на чистом русском языке, давай готовый рабочий код с краткими техническими пояснениями без лишней воды.",
+      strict: "Отвечай максимально кратко, чётко и структурно (списками и фактами) на чистом русском языке, без воды, шуток и лишних эмодзи.",
+      creative: "Ты креативный соавтор и сценарист. Предлагай яркие, нестандартные идеи, пиши живым, выразительным русским языком.",
+      unfiltered: "Отвечай прямо, честно и по существу на чистом русском языке, без нравоучений, формальных оговорок и лишних извинений.",
+    };
+
+    function closePersonaMenu() {
+      if (personaDropdown) personaDropdown.classList.remove("open");
+      if (personaTrigger) personaTrigger.setAttribute("aria-expanded", "false");
+    }
+
+    function applyPersona(key, saveSys = true) {
+      const pKey = PERSONA_PROMPTS.hasOwnProperty(key) ? key : "default";
+      if (personaLabelEl) personaLabelEl.textContent = PERSONA_LABELS[pKey] || "Стандартный";
+      if (personaMenuEl) {
+        personaMenuEl.querySelectorAll(".persona-opt").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.persona === pKey);
+        });
+      }
+      localStorage.setItem(PERSONA_KEY, pKey);
+      if (saveSys) {
+        const val = pKey === "default" ? defaultSystem : PERSONA_PROMPTS[pKey];
+        sysPromptEl.value = val;
+        if (pKey === "default") localStorage.removeItem(SYS_PROMPT_KEY);
+        else localStorage.setItem(SYS_PROMPT_KEY, val);
+      }
+    }
+
+    if (personaTrigger && personaDropdown && personaMenuEl) {
+      personaTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = personaDropdown.classList.toggle("open");
+        personaTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      });
+      personaMenuEl.querySelectorAll(".persona-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyPersona(btn.dataset.persona || "default", true);
+          closePersonaMenu();
+        });
+      });
+      document.addEventListener("click", (e) => {
+        if (!personaDropdown.contains(e.target)) closePersonaMenu();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closePersonaMenu();
+      });
+    }
+
+    if (exportChatBtn) {
+      exportChatBtn.addEventListener("click", () => {
+        if (!messages.length) {
+          exportChatBtn.title = "Диалог пуст — сначала отправьте сообщение";
+          return;
+        }
+        const title = (topbarTitle.textContent || "Диалог murr AI").trim();
+        const mdLines = [`# ${title}`, ""];
+        messages.forEach((m) => {
+          const who = m.role === "user" ? "Вы" : "murr AI";
+          const content = typeof m.content === "string" ? m.content : JSON.stringify(m.content);
+          mdLines.push(`## ${who}`, "");
+          if (m.thinking) {
+            mdLines.push(`<details><summary>Размышления</summary>\n\n${m.thinking}\n\n</details>`, "");
+          }
+          mdLines.push(content, "");
+        });
+        const blob = new Blob([mdLines.join("\n")], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "-");
+        a.download = `murr-ai-chat-${stamp}.md`;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 2000);
+      });
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (micBtn) {
+      if (!SpeechRec) {
+        micBtn.style.display = "none";
+      } else {
+        let rec = null;
+        let recActive = false;
+        micBtn.addEventListener("click", () => {
+          if (recActive && rec) {
+            rec.stop();
+            return;
+          }
+          rec = new SpeechRec();
+          rec.lang = "ru-RU";
+          rec.interimResults = true;
+          const baseText = inputEl.value ? inputEl.value.trimEnd() + " " : "";
+          recActive = true;
+          micBtn.classList.add("recording");
+          rec.onresult = (ev) => {
+            let transcript = "";
+            for (let i = 0; i < ev.results.length; i++) {
+              transcript += ev.results[i][0].transcript;
+            }
+            inputEl.value = baseText + transcript;
+            inputEl.style.height = "auto";
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+          };
+          rec.onend = rec.onerror = () => {
+            recActive = false;
+            micBtn.classList.remove("recording");
+          };
+          try { rec.start(); } catch (_) { recActive = false; micBtn.classList.remove("recording"); }
+        });
+      }
+    }
+
     fetch("/api/info")
       .then((r) => r.json())
       .then((info) => {
         defaultSystem = info.default_system || "";
-        const savedSys = localStorage.getItem(SYS_PROMPT_KEY);
-        sysPromptEl.value = savedSys !== null ? savedSys : defaultSystem;
+        // По умолчанию при открытии всегда выставляем Стандартный характер без изменений
+        applyPersona("default", true);
       })
       .catch(() => {
         document.getElementById("model-status").textContent = "Нет связи";

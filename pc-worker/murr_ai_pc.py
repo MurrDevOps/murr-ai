@@ -69,7 +69,7 @@ TSNET_AUTH_KEY = _load_tsnet_auth_key()
 MURR_BEACON_TOPIC = "murr_ai_beacon_9f4c2e71b8d3a605"
 TRY_CF_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.4.0"
 AUTOSTART_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 AUTOSTART_REG_NAME = "murrAI"
 
@@ -509,15 +509,21 @@ def check_connection(raw_addr: str, timeout: float = 5.0) -> dict:
         return {"ok": False, "message": f"Нет ответа от {base}: {e}", "public_url": ""}
 
 
-def fetch_beacon_urls() -> list[str]:
-    """Читает последние адреса из облачного маяка: обновляет P2P-цели tsnet, собирает прямые P2P и Cloudflare."""
-    direct_urls: list[str] = []
-    cf_urls: list[str] = []
+def _is_container_bridge_url(url: str) -> bool:
+    return bool(re.match(r"^http://172\.(1[6-9]|2\d|3[01])\.", url))
+
+
+def _fetch_beacon_info() -> tuple[list[str], list[str], bool]:
+    """Читает свежие адреса хостов из облачного маяка строго от самого нового к старому.
+    Возвращает (ordered_urls, ts_targets, newest_is_cloud_cf)."""
+    ordered_urls: list[str] = []
     ts_targets: list[str] = []
+    newest_is_cloud_cf = False
+    first_valid_seen = False
     try:
         req = urllib.request.Request(
             f"https://ntfy.sh/{MURR_BEACON_TOPIC}/json?poll=1&since=all",
-            headers={"User-Agent": "murr-AI/1.0"},
+            headers={"User-Agent": "murr-AI/1.4"},
             method="GET",
         )
         with urllib.request.urlopen(req, timeout=5) as resp:
@@ -528,31 +534,48 @@ def fetch_beacon_urls() -> list[str]:
                 if evt.get("event") != "message":
                     continue
                 msg_raw = evt.get("message") or ""
+                entry_cf = ""
+                entry_ts = ""
+                entry_direct: list[str] = []
                 try:
                     payload = json.loads(msg_raw)
                     if payload.get("role") == "vault_only":
                         continue
-                    tst = str(payload.get("tsnet_target") or "").strip()
-                    if tst and tst not in ts_targets:
-                        ts_targets.append(tst)
+                    entry_ts = str(payload.get("tsnet_target") or "").strip()
+                    pub = str(payload.get("public_url") or "").strip()
+                    if pub.startswith(("http://", "https://")):
+                        entry_cf = pub
                     for du in (payload.get("direct_urls") or []):
                         dus = str(du).strip()
-                        if dus.startswith("http://") and dus not in direct_urls:
-                            direct_urls.append(dus)
+                        if dus.startswith("http://") and not _is_container_bridge_url(dus):
+                            entry_direct.append(dus)
                 except Exception:
                     pass
-                m = TRY_CF_RE.search(msg_raw)
-                if m:
-                    u = m.group(0)
-                    if u not in cf_urls:
-                        cf_urls.append(u)
+                if not entry_cf:
+                    m = TRY_CF_RE.search(msg_raw)
+                    if m:
+                        entry_cf = m.group(0)
+                if not first_valid_seen and (entry_cf or entry_ts or entry_direct):
+                    first_valid_seen = True
+                    newest_is_cloud_cf = bool(entry_cf and not entry_ts)
+                if entry_ts and entry_ts not in ts_targets:
+                    ts_targets.append(entry_ts)
+                if entry_cf and entry_cf not in ordered_urls:
+                    ordered_urls.append(entry_cf)
+                for dus in entry_direct:
+                    if dus not in ordered_urls:
+                        ordered_urls.append(dus)
             except Exception:
                 continue
     except Exception:
         pass
     if ts_targets:
         tsnet_mgr.set_dynamic_targets(ts_targets[:4])
-    return (direct_urls[:4] + cf_urls[:4])
+    return ordered_urls[:8], ts_targets[:4], newest_is_cloud_cf
+
+
+def fetch_beacon_urls() -> list[str]:
+    return _fetch_beacon_info()[0]
 
 
 def get_lan_broadcast_addrs() -> list[str]:
@@ -581,39 +604,75 @@ def get_lan_broadcast_addrs() -> list[str]:
 
 
 def discover_tunnel(current_addr: str = "") -> dict:
-    # 1. Быстрая проверка локального хоста на этом же ПК
-    res = check_connection("http://127.0.0.1:7860", timeout=1.2)
-    if res["ok"]:
-        return {
-            "ok": True,
-            "message": "Найден локальный хост murr AI",
-            "public_url": res.get("public_url") or "http://127.0.0.1:7860",
-        }
+    # 1. Глобальный облачный маяк (строго от самого нового к старому: живой Kaggle Cloudflare подтянется первым за <1 сек!)
+    beacon_urls, ts_targets, newest_is_cloud_cf = _fetch_beacon_info()
 
-    # 1.5. Встроенный Tailscale P2P (tsnet) — прямой зашифрованный канал без установки Tailscale!
-    if tsnet_mgr.start(log_fn=worker_mgr.log):
-        if tsnet_mgr.wait_ready(timeout=12.0):
-            chk_ts = check_connection(tsnet_mgr.local_url, timeout=4.0)
-            if chk_ts["ok"]:
+    if newest_is_cloud_cf:
+        for bu in beacon_urls:
+            if bu.startswith("https://"):
+                chk = check_connection(bu, timeout=5.0)
+                if chk["ok"]:
+                    return {
+                        "ok": True,
+                        "message": "Найден активный облачный туннель murr AI (Cloudflare)",
+                        "public_url": chk.get("public_url") or bu,
+                    }
+
+    # 2. Быстрая проверка локального главного хоста на этом же ПК (игнорируем собственный/дежурный floating_host)
+    if not floating_host_mgr.active:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:7860/api/mesh", timeout=1.2) as r_loc:
+                loc_data = json.loads(r_loc.read().decode("utf-8", errors="replace"))
+            if not loc_data.get("floating_host"):
+                pub = (loc_data.get("public_url") or "").strip()
+                if pub and pub.startswith("https://") and check_connection(pub, timeout=3.0)["ok"]:
+                    chosen_loc = pub
+                else:
+                    chosen_loc = "http://127.0.0.1:7860"
                 return {
                     "ok": True,
-                    "message": "Подключено через встроенный Tailscale P2P (минимальный пинг)",
-                    "public_url": tsnet_mgr.local_url,
+                    "message": "Найден локальный хост murr AI",
+                    "public_url": chosen_loc,
                 }
+        except Exception:
+            pass
 
-    # 2. Глобальный поиск через облачный маяк (сначала прямой P2P Tailscale/LAN, затем Cloudflare)
-    beacon_urls = fetch_beacon_urls()
+    # 3. Если самый свежий узел в маяке — домашний ПК с Tailscale, пробуем встроенный Tailscale P2P
+    if ts_targets and not newest_is_cloud_cf:
+        if tsnet_mgr.start(log_fn=worker_mgr.log):
+            if tsnet_mgr.wait_ready(timeout=6.0):
+                chk_ts = check_connection(tsnet_mgr.local_url, timeout=3.0)
+                if chk_ts["ok"]:
+                    return {
+                        "ok": True,
+                        "message": "Подключено через встроенный Tailscale P2P (минимальный пинг)",
+                        "public_url": tsnet_mgr.local_url,
+                    }
+
+    # 4. Проверяем остальных кандидатов из облачного маяка строго по свежести
     for bu in beacon_urls:
         is_direct = bu.startswith("http://")
-        chk = check_connection(bu, timeout=1.5 if is_direct else 4.5)
+        chk = check_connection(bu, timeout=1.5 if is_direct else 5.0)
         if chk["ok"]:
             chosen = bu if is_direct else (chk.get("public_url") or bu)
-            mode_lbl = "прямой P2P-канал (минимальный пинг)" if is_direct else "облачный маяк Cloudflare"
+            mode_lbl = "прямой P2P-канал" if is_direct else "облачный маяк Cloudflare"
             return {
                 "ok": True,
                 "message": f"Найден активный узел murr AI ({mode_lbl})",
                 "public_url": chosen,
             }
+
+    # 4.5. Фолбэк на встроенный Tailscale P2P, если Cloudflare-адреса из маяка не ответили
+    if ts_targets and newest_is_cloud_cf:
+        if tsnet_mgr.start(log_fn=worker_mgr.log):
+            if tsnet_mgr.wait_ready(timeout=6.0):
+                chk_ts = check_connection(tsnet_mgr.local_url, timeout=3.0)
+                if chk_ts["ok"]:
+                    return {
+                        "ok": True,
+                        "message": "Подключено через встроенный Tailscale P2P (минимальный пинг)",
+                        "public_url": tsnet_mgr.local_url,
+                    }
 
     # 3. UDP-поиск по ВСЕМ сетевым адаптерам локальной сети (порт 7864)
     try:
@@ -929,6 +988,7 @@ class PcWorkerManager:
                 reg_dict = {
                     "type": "register",
                     "name": worker_name,
+                    "hostname": hostname,
                     "ram_mb": alloc_mb,
                     "mem_type": mem_type,
                     "threads": threads,
@@ -1267,8 +1327,21 @@ class FloatingHostManager:
                     if self.path == "/api/mesh":
                         ws_list = hub.list_workers()
                         tot_ram = get_system_ram_mb()[0]
-                        vram = sum(g["total_mb"] for g in query_nvidia_gpus())
+                        gpus_now = query_nvidia_gpus()
+                        vram = sum(int(g.get("vram_total_mb") or 0) for g in gpus_now)
+                        host_gpu_lbl = (f"{len(gpus_now)}x {gpus_now[0]['name']}" if len(gpus_now) > 1 else gpus_now[0]["name"]) if gpus_now else "CPU"
+                        my_node = (platform.node() or "").strip().lower()
+                        ext_nodes = 0
+                        seen_w = set()
                         for w in ws_list:
+                            wn = str(w.get("name") or "").strip().lower()
+                            wh = str(w.get("hostname") or "").strip().lower()
+                            if wn in seen_w:
+                                continue
+                            seen_w.add(wn)
+                            if my_node and (wh == my_node or wn.startswith(my_node + " (")):
+                                continue
+                            ext_nodes += 1
                             if w.get("mem_type") == "vram":
                                 vram += int(w.get("ram_mb") or 0)
                             else:
@@ -1279,7 +1352,8 @@ class FloatingHostManager:
                             "backend": "llama",
                             "active_model": mgr.active_model,
                             "models": [g.name for g in find_local_ggufs()],
-                            "public_url": f"http://{ts_ip}:7860" if ts_ip else "",
+                            "public_url": "",
+                            "tsnet_target": f"{ts_ip}:7860" if ts_ip else "",
                             "direct_urls": get_host_direct_urls(7860),
                             "workers": ws_list,
                             "host_name": platform.node() or "FloatingHost",
@@ -1290,7 +1364,10 @@ class FloatingHostManager:
                                 "vram_mb": vram,
                                 "ram_mb": tot_ram,
                                 "total_mb": vram + tot_ram,
-                                "nodes_online": 1 + len(ws_list),
+                                "nodes_online": 1 + ext_nodes,
+                                "workers_online": ext_nodes,
+                                "host_gpu": host_gpu_lbl,
+                                "host_vram_mb": sum(int(g.get("vram_total_mb") or 0) for g in gpus_now),
                                 "strategy": "Автономный дежурный хост сети",
                             },
                             "peers": [],
@@ -1625,19 +1702,21 @@ class LocalUiHandler(http.server.BaseHTTPRequestHandler):
             })
         elif path == "/local/telemetry":
             pool = None
-            try:
-                base = normalize_base_url(app_config.get("server_url", ""))
-                with urllib.request.urlopen(f"{base}/api/mesh", timeout=2.5) as resp:
-                    mdata = json.loads(resp.read().decode("utf-8", errors="replace"))
-                    pool = mdata.get("pool")
-                    peers = mdata.get("peers") or []
-                    if peers:
-                        merged = list(dict.fromkeys([*(app_config.get("backup_hosts") or []), *peers]))[:12]
-                        if merged != (app_config.get("backup_hosts") or []):
-                            app_config["backup_hosts"] = merged
-                            save_config(app_config)
-            except Exception:
-                pass
+            base = normalize_base_url(app_config.get("server_url", ""))
+            if base:
+                try:
+                    req_m = urllib.request.Request(f"{base}/api/mesh", headers={"User-Agent": "murr-pc/1.4"})
+                    with urllib.request.urlopen(req_m, timeout=5.5) as resp:
+                        mdata = json.loads(resp.read().decode("utf-8", errors="replace"))
+                        pool = mdata.get("pool")
+                        peers = mdata.get("peers") or []
+                        if peers:
+                            merged = list(dict.fromkeys([*(app_config.get("backup_hosts") or []), *peers]))[:12]
+                            if merged != (app_config.get("backup_hosts") or []):
+                                app_config["backup_hosts"] = merged
+                                save_config(app_config)
+                except Exception:
+                    pass
             self._send_json({
                 "gpus": query_nvidia_gpus(),
                 "ram": get_system_ram_mb(),
@@ -1695,6 +1774,53 @@ class LocalUiHandler(http.server.BaseHTTPRequestHandler):
                 except Exception:
                     pass
             self._send_json(res_out)
+        elif path == "/local/keys":
+            tok = str(app_config.get("auth_token") or "").strip()
+            if not tok:
+                self._send_json({"error": "Сначала войдите в аккаунт", "reauth_required": True}, 401)
+                return
+            for cand_url in (normalize_base_url(app_config.get("server_url", "")), f"http://127.0.0.1:{TSNET_VAULT_PORT}", "http://127.0.0.1:7860"):
+                if not cand_url:
+                    continue
+                try:
+                    req = urllib.request.Request(f"{cand_url}/api/keys", headers={"X-Murr-Auth": tok})
+                    with urllib.request.urlopen(req, timeout=8.0) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                        data["api_base_url"] = f"{cand_url}/v1"
+                        self._send_json(data)
+                        return
+                except urllib.error.HTTPError as he:
+                    try:
+                        err_obj = json.loads(he.read().decode("utf-8", errors="replace"))
+                    except Exception:
+                        err_obj = {"error": f"HTTP {he.code}"}
+                    if he.code == 401:
+                        err_obj["reauth_required"] = True
+                        err_obj["error"] = "Сессия не найдена на этом сервере (после смены сервера/Kaggle войдите или зарегистрируйтесь заново)"
+                    self._send_json(err_obj, status=he.code)
+                    return
+                except Exception:
+                    pass
+            self._send_json({"error": "Нет связи с сервером murr AI"}, 502)
+        elif path == "/local/feedback/my":
+            tok = str(app_config.get("auth_token") or "").strip()
+            if not tok:
+                self._send_json({"items": [], "unread_replies": 0})
+                return
+            qs = urllib.parse.urlparse(self.path).query
+            suffix = f"?{qs}" if qs else ""
+            for cand_url in (f"http://127.0.0.1:{TSNET_VAULT_PORT}", normalize_base_url(app_config.get("server_url", "")), "http://127.0.0.1:7860"):
+                if not cand_url:
+                    continue
+                try:
+                    req = urllib.request.Request(f"{cand_url}/api/feedback/my{suffix}", headers={"X-Murr-Auth": tok})
+                    with urllib.request.urlopen(req, timeout=4.0) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                        self._send_json(data)
+                        return
+                except Exception:
+                    pass
+            self._send_json({"items": [], "unread_replies": 0})
         elif path == "/local/admin_overview":
             adm_k = get_local_admin_key_str(app_config)
             if not adm_k:
@@ -1723,6 +1849,91 @@ class LocalUiHandler(http.server.BaseHTTPRequestHandler):
             want = bool(body.get("enabled", False))
             ok = set_autostart_enabled(want)
             self._send_json({"ok": ok, "enabled": get_autostart_enabled()})
+            return
+        if path == "/local/save_file":
+            body = self._read_json()
+            raw_name = str(body.get("filename") or "murr-ai-chat.md").strip()
+            content = str(body.get("content") or "")
+            safe_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", raw_name).strip(" .") or "murr-ai-chat.md"
+            downloads_dir = Path.home() / "Downloads"
+            try:
+                downloads_dir.mkdir(parents=True, exist_ok=True)
+            except Exception:
+                downloads_dir = DATA_DIR
+            target = downloads_dir / safe_name
+            if target.exists():
+                stem, suf = target.stem, target.suffix or ".md"
+                for idx in range(1, 1000):
+                    cand = downloads_dir / f"{stem}_{idx}{suf}"
+                    if not cand.exists():
+                        target = cand
+                        break
+            try:
+                target.write_text(content, encoding="utf-8")
+                self._send_json({"ok": True, "path": str(target), "filename": target.name})
+            except Exception as e:
+                self._send_json({"ok": False, "error": f"Не удалось сохранить файл: {e}"}, 500)
+            return
+        if path in ("/local/keys/create", "/local/keys/delete"):
+            tok = str(app_config.get("auth_token") or "").strip()
+            if not tok:
+                self._send_json({"error": "Сначала войдите в аккаунт", "reauth_required": True}, 401)
+                return
+            body = self._read_json()
+            remote_ep = "/api/keys/create" if path.endswith("create") else "/api/keys/delete"
+            raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            for cand_url in (normalize_base_url(app_config.get("server_url", "")), f"http://127.0.0.1:{TSNET_VAULT_PORT}", "http://127.0.0.1:7860"):
+                if not cand_url:
+                    continue
+                try:
+                    req = urllib.request.Request(
+                        f"{cand_url}{remote_ep}",
+                        data=raw,
+                        headers={"Content-Type": "application/json; charset=utf-8", "X-Murr-Auth": tok},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=8.0) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                        self._send_json(data)
+                        return
+                except urllib.error.HTTPError as he:
+                    try:
+                        err_obj = json.loads(he.read().decode("utf-8", errors="replace"))
+                    except Exception:
+                        err_obj = {"error": f"HTTP {he.code}"}
+                    if he.code == 401:
+                        err_obj["reauth_required"] = True
+                        err_obj["error"] = "Сессия не найдена на этом сервере (после смены сервера/Kaggle войдите или зарегистрируйтесь заново)"
+                    self._send_json(err_obj, status=he.code)
+                    return
+                except Exception:
+                    pass
+            self._send_json({"error": "Нет связи с сервером murr AI"}, 502)
+            return
+        if path == "/local/admin_feedback_reply":
+            adm_k = get_local_admin_key_str(app_config)
+            if not adm_k:
+                self._send_json({"error": "Нужен ключ администратора"}, 403)
+                return
+            body = self._read_json()
+            raw = json.dumps({"id": body.get("id", ""), "reply": body.get("reply", "")}, ensure_ascii=False).encode("utf-8")
+            for cand_url in (f"http://127.0.0.1:{TSNET_VAULT_PORT}", normalize_base_url(app_config.get("server_url", "")), "http://127.0.0.1:7860"):
+                if not cand_url:
+                    continue
+                try:
+                    req = urllib.request.Request(
+                        f"{cand_url}/api/admin/feedback/reply",
+                        data=raw,
+                        headers={"Content-Type": "application/json; charset=utf-8", "X-Murr-Admin-Key": adm_k},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=4.0) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                        self._send_json(data)
+                        return
+                except Exception:
+                    pass
+            self._send_json({"error": "Нет связи с сервером-хранилищем"}, 502)
             return
         if path == "/local/admin_delete_user":
             adm_k = get_local_admin_key_str(app_config)
@@ -1972,13 +2183,17 @@ class LocalUiHandler(http.server.BaseHTTPRequestHandler):
             # Stream SSE proxy from remote/local host with automatic failover to backup hosts
             raw_body = self.rfile.read(int(self.headers.get("Content-Length", "0") or 0))
             base = normalize_base_url(app_config.get("server_url", ""))
+            tok = str(app_config.get("auth_token") or "").strip()
+            chat_hdrs = {"Content-Type": "application/json; charset=utf-8"}
+            if tok:
+                chat_hdrs["X-Murr-Auth"] = tok
             last_err = None
             for attempt in range(2):
                 try:
                     req = urllib.request.Request(
                         f"{base}/api/chat",
                         data=raw_body,
-                        headers={"Content-Type": "application/json; charset=utf-8"},
+                        headers=chat_hdrs,
                         method="POST",
                     )
                     with urllib.request.urlopen(req, timeout=300) as resp:

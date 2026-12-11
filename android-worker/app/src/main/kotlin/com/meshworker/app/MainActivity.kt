@@ -1,16 +1,22 @@
 package com.meshworker.app
 
 import android.Manifest
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,13 +27,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -41,14 +50,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -72,16 +84,19 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.InputStreamReader
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
+import java.util.Locale
 import kotlin.math.roundToInt
 
 data class MurrPalette(
   val isDark: Boolean,
+  val isLiquid: Boolean,
   val bg: Color,
   val elevated: Color,
   val surface: Color,
@@ -90,6 +105,8 @@ data class MurrPalette(
   val accent: Color,
   val accentSoft: Color,
   val accentText: Color,
+  val ctaBg: Color,
+  val ctaFg: Color,
   val border: Color,
   val text: Color,
   val muted: Color,
@@ -98,6 +115,7 @@ data class MurrPalette(
 
 private val MurrDark = MurrPalette(
   isDark = true,
+  isLiquid = false,
   bg = Color(0xFF070908),
   elevated = Color(0xFF101514),
   surface = Color(0xFF171F1D),
@@ -106,6 +124,8 @@ private val MurrDark = MurrPalette(
   accent = Color(0xFF2F8476),
   accentSoft = Color(0xFF152925),
   accentText = Color(0xFF7CD4C4),
+  ctaBg = Color(0xFF2F8476),
+  ctaFg = Color.White,
   border = Color(0x18FFFFFF),
   text = Color(0xFFEEF4F2),
   muted = Color(0xFF879893),
@@ -114,6 +134,7 @@ private val MurrDark = MurrPalette(
 
 private val MurrLight = MurrPalette(
   isDark = false,
+  isLiquid = false,
   bg = Color(0xFFF6FAF9),
   elevated = Color(0xFFFFFFFF),
   surface = Color(0xFFE9F2F0),
@@ -122,11 +143,89 @@ private val MurrLight = MurrPalette(
   accent = Color(0xFF2C7A6E),
   accentSoft = Color(0xFFE2F1EE),
   accentText = Color(0xFF216359),
+  ctaBg = Color(0xFF2C7A6E),
+  ctaFg = Color.White,
   border = Color(0xFFE0EBE8),
   text = Color(0xFF151F1D),
   muted = Color(0xFF677975),
   danger = Color(0xFFD94854),
 )
+
+private val MurrLiquidDark = MurrPalette(
+  isDark = true,
+  isLiquid = true,
+  bg = Color(0xFF091712),
+  elevated = Color(0xB2142B22),
+  surface = Color(0x99203E32),
+  userBubble = Color(0xB8183B2E),
+  userText = Color(0xFFEDF7F1),
+  accent = Color(0xFF2B7A5D),
+  accentSoft = Color(0x33B5D9BF),
+  accentText = Color(0xFFB5E4C3),
+  ctaBg = Color(0xFFB5D9BF),
+  ctaFg = Color(0xFF10261E),
+  border = Color(0x33B5D9BF),
+  text = Color(0xFFF2F8F4),
+  muted = Color(0xFF93B2A1),
+  danger = Color(0xFFE55B67),
+)
+
+private val MurrLiquidLight = MurrPalette(
+  isDark = false,
+  isLiquid = true,
+  bg = Color(0xFFE8F2EA),
+  elevated = Color(0xCCF6FBF7),
+  surface = Color(0xB3EBF5EE),
+  userBubble = Color(0xDDF4FAF6),
+  userText = Color(0xFF162B23),
+  accent = Color(0xFF1A4536),
+  accentSoft = Color(0x1E1A4536),
+  accentText = Color(0xFF1A4536),
+  ctaBg = Color(0xFF1A4536),
+  ctaFg = Color.White,
+  border = Color(0x281A4536),
+  text = Color(0xFF15251F),
+  muted = Color(0xFF537063),
+  danger = Color(0xFFD94854),
+)
+
+@Composable
+fun LiquidWaveBackdrop(isDark: Boolean, modifier: Modifier = Modifier) {
+  val grad = if (isDark) {
+    listOf(Color(0xFF091712), Color(0xFF0F231C), Color(0xFF132A21))
+  } else {
+    listOf(Color(0xFFF0F7F1), Color(0xFFE4F0E7), Color(0xFFD4E6D9))
+  }
+  Box(
+    modifier = modifier.background(Brush.linearGradient(grad))
+  ) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      val w = size.width
+      val h = size.height
+      val wave1 = Path().apply {
+        moveTo(-w * 0.1f, h * 0.72f)
+        cubicTo(w * 0.25f, h * 0.48f, w * 0.65f, h * 0.85f, w * 1.15f, h * 0.35f)
+        lineTo(w * 1.15f, h * 1.1f)
+        lineTo(-w * 0.1f, h * 1.1f)
+        close()
+      }
+      val wave2 = Path().apply {
+        moveTo(-w * 0.1f, h * 0.25f)
+        cubicTo(w * 0.3f, h * 0.08f, w * 0.7f, h * 0.42f, w * 1.1f, h * 0.16f)
+        lineTo(w * 1.1f, -h * 0.1f)
+        lineTo(-w * 0.1f, -h * 0.1f)
+        close()
+      }
+      if (isDark) {
+        drawPath(wave1, color = Color(0x22235946))
+        drawPath(wave2, color = Color(0x1AB5D9BF))
+      } else {
+        drawPath(wave1, color = Color(0x38FFFFFF))
+        drawPath(wave2, color = Color(0x22235946))
+      }
+    }
+  }
+}
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -197,6 +296,8 @@ private data class PoolStats(
   val ramMb: Int,
   val totalMb: Int,
   val nodesOnline: Int,
+  val hostGpu: String = "",
+  val strategy: String = "",
 )
 
 private fun formatMemGb(mb: Int): String {
@@ -237,6 +338,8 @@ private suspend fun checkServerConnection(rawAddr: String): CheckResult = withCo
           ramMb = poolObj.optInt("ram_mb", 0),
           totalMb = poolObj.optInt("total_mb", 0),
           nodesOnline = poolObj.optInt("nodes_online", 1),
+          hostGpu = poolObj.optString("host_gpu", ""),
+          strategy = poolObj.optString("strategy", ""),
         )
       } else null
       val peersList = mutableListOf<String>()
@@ -257,23 +360,24 @@ private suspend fun checkServerConnection(rawAddr: String): CheckResult = withCo
 }
 
 private suspend fun discoverTunnelUrl(currentAddr: String, context: Context? = null): CheckResult = withContext(Dispatchers.IO) {
-  // 0. Встроенный Tailscale P2P (работает на любом интернете без установки Tailscale)
-  if (context != null) {
-    TsnetBridge.ensureStarted(context.applicationContext)
-  }
-  if (TsnetBridge.waitReady(9500L)) {
-    val chk = checkServerConnection(TsnetBridge.LOCAL_URL)
+  // 1. Глобальный облачный маяк строго по свежести (сразу подхватывает свежий Kaggle Cloudflare!)
+  val beaconUrls = RpcService.fetchBeaconUrls()
+  for (bu in beaconUrls) {
+    val chk = checkServerConnection(bu)
     if (chk.ok) {
-      return@withContext CheckResult(true, "Встроенный Tailscale P2P активен", TsnetBridge.LOCAL_URL, chk.pool, chk.peers)
+      val chosen = if (bu.startsWith("http://")) bu else chk.publicUrl.ifBlank { bu }
+      return@withContext CheckResult(true, "Найден активный туннель через облачный маяк", chosen, chk.pool, chk.peers)
     }
   }
 
-  // 1. Глобальный облачный маяк (работает через 4G/LTE/любой интернет после скачивания с GitHub)
-  for (bu in RpcService.fetchBeaconUrls()) {
-    val chk = checkServerConnection(bu)
+  // 2. Встроенный Tailscale P2P (резервный прямой канал к домашнему ПК)
+  if (context != null) {
+    TsnetBridge.ensureStarted(context.applicationContext)
+  }
+  if (TsnetBridge.waitReady(6000L)) {
+    val chk = checkServerConnection(TsnetBridge.LOCAL_URL)
     if (chk.ok) {
-      val chosen = chk.publicUrl.ifBlank { bu }
-      return@withContext CheckResult(true, "Найден активный туннель через облачный маяк", chosen, chk.pool, chk.peers)
+      return@withContext CheckResult(true, "Встроенный Tailscale P2P активен", TsnetBridge.LOCAL_URL, chk.pool, chk.peers)
     }
   }
 
@@ -504,6 +608,211 @@ private suspend fun sendFeedbackToServer(
   }
 }
 
+private data class AttachedImage(
+  val name: String,
+  val dataUri: String,
+  val preview: Bitmap?,
+)
+
+private data class UserFeedbackItem(
+  val id: String,
+  val category: String,
+  val message: String,
+  val timestamp: String,
+  val adminReply: String,
+  val adminReplyAt: String,
+)
+
+private data class ApiKeyItem(
+  val key: String,
+  val label: String,
+  val requestsCount: Int,
+  val tokensUsed: Int,
+)
+
+private data class PersonaOption(
+  val id: String,
+  val label: String,
+  val prompt: String,
+)
+
+private val MURR_PERSONAS = listOf(
+  PersonaOption("default", "Стандартный", ""),
+  PersonaOption("coder", "Senior Кодер", "Ты Senior-разработчик и архитектор ПО. Отвечай на чистом русском языке, давай готовый рабочий код с краткими техническими пояснениями без лишней воды."),
+  PersonaOption("strict", "Строгий", "Отвечай максимально кратко, чётко и структурно (списками и фактами) на чистом русском языке, без воды, шуток и лишних эмодзи."),
+  PersonaOption("creative", "Креативный", "Ты креативный соавтор и сценарист. Предлагай яркие, нестандартные идеи, пиши живым, выразительным русским языком."),
+  PersonaOption("unfiltered", "Без фильтров", "Отвечай прямо, честно и по существу на чистом русском языке, без нравоучений, формальных оговорок и лишних извинений."),
+)
+
+private fun encodeUriToJpegBase64(context: Context, uri: Uri, displayName: String, maxSide: Int = 1024): AttachedImage? {
+  return try {
+    val optsBounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, optsBounds) }
+    val origW = optsBounds.outWidth
+    val origH = optsBounds.outHeight
+    if (origW <= 0 || origH <= 0) return null
+    var sample = 1
+    while (origW / sample > maxSide * 2 || origH / sample > maxSide * 2) {
+      sample *= 2
+    }
+    val optsDecode = BitmapFactory.Options().apply { inSampleSize = sample }
+    val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, optsDecode) }
+      ?: return null
+    val w = decoded.width
+    val h = decoded.height
+    val scaled = if (w > maxSide || h > maxSide) {
+      val ratio = maxSide.toFloat() / maxOf(w, h).toFloat()
+      val nw = (w * ratio).roundToInt().coerceAtLeast(1)
+      val nh = (h * ratio).roundToInt().coerceAtLeast(1)
+      Bitmap.createScaledBitmap(decoded, nw, nh, true).also {
+        if (it !== decoded) decoded.recycle()
+      }
+    } else {
+      decoded
+    }
+    val baos = ByteArrayOutputStream()
+    scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+    val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+    AttachedImage(name = displayName, dataUri = "data:image/jpeg;base64,$b64", preview = scaled)
+  } catch (_: Exception) {
+    null
+  }
+}
+
+private suspend fun fetchMyFeedback(
+  serverAddr: String,
+  authToken: String,
+  markSeen: Boolean,
+): Pair<Int, List<UserFeedbackItem>> = withContext(Dispatchers.IO) {
+  if (authToken.isBlank() || serverAddr.isBlank()) return@withContext (0 to emptyList())
+  try {
+    val base = RpcService.normalizeBaseUrl(serverAddr)
+    val qs = if (markSeen) "?mark_seen=1" else ""
+    val conn = (URL("$base/api/feedback/my$qs").openConnection() as HttpURLConnection).apply {
+      requestMethod = "GET"
+      connectTimeout = 4500
+      readTimeout = 4500
+      setRequestProperty("X-Murr-Auth", authToken)
+    }
+    val code = conn.responseCode
+    val body = if (code in 200..299) conn.inputStream.bufferedReader(Charsets.UTF_8).readText() else ""
+    conn.disconnect()
+    if (code !in 200..299 || body.isBlank()) return@withContext (0 to emptyList())
+    val obj = JSONObject(body)
+    val unread = obj.optInt("unread_replies", 0)
+    val arr = obj.optJSONArray("items") ?: JSONArray()
+    val list = mutableListOf<UserFeedbackItem>()
+    for (i in 0 until arr.length()) {
+      val it = arr.optJSONObject(i) ?: continue
+      list.add(
+        UserFeedbackItem(
+          id = it.optString("id", "fb_$i"),
+          category = it.optString("category", "Отзыв"),
+          message = it.optString("message", ""),
+          timestamp = it.optString("timestamp", ""),
+          adminReply = it.optString("admin_reply", ""),
+          adminReplyAt = it.optString("admin_reply_at", ""),
+        )
+      )
+    }
+    unread to list
+  } catch (_: Exception) {
+    0 to emptyList()
+  }
+}
+
+private suspend fun fetchApiKeys(
+  serverAddr: String,
+  authToken: String,
+): Pair<String?, List<ApiKeyItem>> = withContext(Dispatchers.IO) {
+  if (authToken.isBlank() || serverAddr.isBlank()) return@withContext ("Войдите в аккаунт" to emptyList())
+  try {
+    val base = RpcService.normalizeBaseUrl(serverAddr)
+    val conn = (URL("$base/api/keys").openConnection() as HttpURLConnection).apply {
+      requestMethod = "GET"
+      connectTimeout = 4500
+      readTimeout = 4500
+      setRequestProperty("X-Murr-Auth", authToken)
+    }
+    val code = conn.responseCode
+    val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
+      ?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
+    conn.disconnect()
+    val obj = try { JSONObject(body) } catch (_: Exception) { JSONObject() }
+    if (code !in 200..299) return@withContext (obj.optString("error", "HTTP $code") to emptyList())
+    val arr = obj.optJSONArray("keys") ?: JSONArray()
+    val list = mutableListOf<ApiKeyItem>()
+    for (i in 0 until arr.length()) {
+      val it = arr.optJSONObject(i) ?: continue
+      list.add(
+        ApiKeyItem(
+          key = it.optString("key", ""),
+          label = it.optString("label", "API Key"),
+          requestsCount = it.optInt("requests_count", 0),
+          tokensUsed = it.optInt("tokens_used", 0),
+        )
+      )
+    }
+    null to list
+  } catch (e: Exception) {
+    ("Нет связи: ${e.message ?: "таймаут"}" to emptyList())
+  }
+}
+
+private suspend fun createApiKeyOnServer(
+  serverAddr: String,
+  authToken: String,
+  label: String,
+): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+  try {
+    val base = RpcService.normalizeBaseUrl(serverAddr)
+    val payload = JSONObject().apply { put("label", label.ifBlank { "API Key" }) }.toString().toByteArray(Charsets.UTF_8)
+    val conn = (URL("$base/api/keys/create").openConnection() as HttpURLConnection).apply {
+      requestMethod = "POST"
+      doOutput = true
+      connectTimeout = 4500
+      readTimeout = 4500
+      setRequestProperty("Content-Type", "application/json; charset=utf-8")
+      setRequestProperty("X-Murr-Auth", authToken)
+    }
+    conn.outputStream.use { it.write(payload) }
+    val code = conn.responseCode
+    val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
+      ?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
+    conn.disconnect()
+    val obj = try { JSONObject(body) } catch (_: Exception) { JSONObject() }
+    if (code in 200..299 && obj.optBoolean("ok", false)) true to "✓ Ключ создан!"
+    else false to obj.optString("error", "Ошибка создания (HTTP $code)")
+  } catch (e: Exception) {
+    false to "Ошибка сети: ${e.message ?: "таймаут"}"
+  }
+}
+
+private suspend fun deleteApiKeyOnServer(
+  serverAddr: String,
+  authToken: String,
+  key: String,
+): Boolean = withContext(Dispatchers.IO) {
+  try {
+    val base = RpcService.normalizeBaseUrl(serverAddr)
+    val payload = JSONObject().apply { put("key", key) }.toString().toByteArray(Charsets.UTF_8)
+    val conn = (URL("$base/api/keys/delete").openConnection() as HttpURLConnection).apply {
+      requestMethod = "POST"
+      doOutput = true
+      connectTimeout = 4500
+      readTimeout = 4500
+      setRequestProperty("Content-Type", "application/json; charset=utf-8")
+      setRequestProperty("X-Murr-Auth", authToken)
+    }
+    conn.outputStream.use { it.write(payload) }
+    val code = conn.responseCode
+    conn.disconnect()
+    code in 200..299
+  } catch (_: Exception) {
+    false
+  }
+}
+
 @Composable
 fun MurrApp() {
   val context = LocalContext.current
@@ -513,6 +822,7 @@ fun MurrApp() {
   val maxAllocMb = remember(availMb) { ((availMb * 0.85f).toInt()).coerceAtLeast(512) }
 
   var isDark by remember { mutableStateOf(prefs.getBoolean("is_dark_theme", true)) }
+  var uiStyle by remember { mutableStateOf(prefs.getString("ui_style", "liquid") ?: "liquid") }
   var serverAddr by remember { mutableStateOf(prefs.getString("server_addr", "192.168.0.3:7860") ?: "192.168.0.3:7860") }
   var becomeWorker by remember { mutableStateOf(true) }
   var allocRamMb by remember {
@@ -525,11 +835,20 @@ fun MurrApp() {
   var authUsername by remember { mutableStateOf(prefs.getString("auth_username", "") ?: "") }
   var screen by remember { mutableStateOf(if (authToken.isBlank()) "auth" else "setup") }
 
-  val palette = if (isDark) MurrDark else MurrLight
+  val palette = if (uiStyle == "liquid") {
+    if (isDark) MurrLiquidDark else MurrLiquidLight
+  } else {
+    if (isDark) MurrDark else MurrLight
+  }
 
   val setDarkTheme: (Boolean) -> Unit = { dark ->
     isDark = dark
     prefs.edit().putBoolean("is_dark_theme", dark).apply()
+  }
+  val setUiStyle: (String) -> Unit = { st ->
+    val next = if (st == "classic") "classic" else "liquid"
+    uiStyle = next
+    prefs.edit().putString("ui_style", next).apply()
   }
 
   val startWorkerService = {
@@ -578,74 +897,81 @@ fun MurrApp() {
     )
   ) {
     Surface(modifier = Modifier.fillMaxSize(), color = palette.bg) {
-      if (screen == "auth") {
-        AuthScreen(
-          p = palette,
-          serverAddr = serverAddr,
-          onToggleTheme = { setDarkTheme(!isDark) },
-          onAuthSuccess = { user, tok, liveUrl ->
-            authUsername = user
-            authToken = tok
-            if (liveUrl.isNotBlank()) serverAddr = liveUrl
-            prefs.edit()
-              .putString("auth_username", user)
-              .putString("auth_token", tok)
-              .putString("server_addr", serverAddr)
-              .apply()
-            screen = "setup"
-          }
-        )
-      } else if (screen == "setup") {
-        SetupScreen(
-          p = palette,
-          serverAddr = serverAddr,
-          onServerAddrChange = { serverAddr = it },
-          becomeWorker = becomeWorker,
-          onBecomeWorkerChange = { becomeWorker = it },
-          allocRamMb = allocRamMb,
-          maxAllocMb = maxAllocMb,
-          availMb = availMb,
-          totalMb = totalMb,
-          onRamChange = { allocRamMb = it },
-          allocThreads = allocThreads,
-          maxCores = maxCores,
-          onThreadsChange = { allocThreads = it },
-          onToggleTheme = { setDarkTheme(!isDark) },
-          onContinue = {
-            if (becomeWorker && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-              ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-              notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-              startWorkerService()
-              screen = "chat"
+      Box(modifier = Modifier.fillMaxSize()) {
+        if (palette.isLiquid) {
+          LiquidWaveBackdrop(isDark = palette.isDark, modifier = Modifier.fillMaxSize())
+        }
+        if (screen == "auth") {
+          AuthScreen(
+            p = palette,
+            serverAddr = serverAddr,
+            onToggleTheme = { setDarkTheme(!isDark) },
+            onAuthSuccess = { user, tok, liveUrl ->
+              authUsername = user
+              authToken = tok
+              if (liveUrl.isNotBlank()) serverAddr = liveUrl
+              prefs.edit()
+                .putString("auth_username", user)
+                .putString("auth_token", tok)
+                .putString("server_addr", serverAddr)
+                .apply()
+              screen = "setup"
             }
-          }
-        )
-      } else {
-        ChatScreen(
-          p = palette,
-          onSetDarkTheme = setDarkTheme,
-          authToken = authToken,
-          authUsername = authUsername,
-          onLogout = {
-            authToken = ""
-            authUsername = ""
-            prefs.edit().remove("auth_token").remove("auth_username").apply()
-            screen = "auth"
-          },
-          serverAddr = serverAddr,
-          onServerAddrChange = { serverAddr = it },
-          becomeWorker = becomeWorker,
-          onBecomeWorkerChange = { becomeWorker = it },
-          allocRamMb = allocRamMb,
-          maxAllocMb = maxAllocMb,
-          onRamChange = { allocRamMb = it },
-          allocThreads = allocThreads,
-          maxCores = maxCores,
-          onThreadsChange = { allocThreads = it },
-          onApplyWorker = { startWorkerService() }
-        )
+          )
+        } else if (screen == "setup") {
+          SetupScreen(
+            p = palette,
+            serverAddr = serverAddr,
+            onServerAddrChange = { serverAddr = it },
+            becomeWorker = becomeWorker,
+            onBecomeWorkerChange = { becomeWorker = it },
+            allocRamMb = allocRamMb,
+            maxAllocMb = maxAllocMb,
+            availMb = availMb,
+            totalMb = totalMb,
+            onRamChange = { allocRamMb = it },
+            allocThreads = allocThreads,
+            maxCores = maxCores,
+            onThreadsChange = { allocThreads = it },
+            onToggleTheme = { setDarkTheme(!isDark) },
+            onContinue = {
+              if (becomeWorker && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+              ) {
+                notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+              } else {
+                startWorkerService()
+                screen = "chat"
+              }
+            }
+          )
+        } else {
+          ChatScreen(
+            p = palette,
+            uiStyle = uiStyle,
+            onSetDarkTheme = setDarkTheme,
+            onSetUiStyle = setUiStyle,
+            authToken = authToken,
+            authUsername = authUsername,
+            onLogout = {
+              authToken = ""
+              authUsername = ""
+              prefs.edit().remove("auth_token").remove("auth_username").apply()
+              screen = "auth"
+            },
+            serverAddr = serverAddr,
+            onServerAddrChange = { serverAddr = it },
+            becomeWorker = becomeWorker,
+            onBecomeWorkerChange = { becomeWorker = it },
+            allocRamMb = allocRamMb,
+            maxAllocMb = maxAllocMb,
+            onRamChange = { allocRamMb = it },
+            allocThreads = allocThreads,
+            maxCores = maxCores,
+            onThreadsChange = { allocThreads = it },
+            onApplyWorker = { startWorkerService() }
+          )
+        }
       }
     }
   }
@@ -994,7 +1320,9 @@ fun SetupScreen(
 @Composable
 fun ChatScreen(
   p: MurrPalette,
+  uiStyle: String,
   onSetDarkTheme: (Boolean) -> Unit,
+  onSetUiStyle: (String) -> Unit,
   authToken: String,
   authUsername: String,
   onLogout: () -> Unit,
@@ -1037,40 +1365,105 @@ fun ChatScreen(
   var fbMessage by remember { mutableStateOf("") }
   var fbStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
   var fbSending by remember { mutableStateOf(false) }
+  var unreadReplies by remember { mutableStateOf(0) }
+  var myFeedbackList by remember { mutableStateOf<List<UserFeedbackItem>>(emptyList()) }
+  var fbLoadingMy by remember { mutableStateOf(false) }
+
   var settingsCheckStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
   var settingsChecking by remember { mutableStateOf(false) }
   var poolStats by remember { mutableStateOf<PoolStats?>(null) }
   val prefs = remember { context.getSharedPreferences("mesh_prefs", Context.MODE_PRIVATE) }
   var systemPrompt by remember { mutableStateOf(prefs.getString("system_prompt", "") ?: "") }
+  var selectedPersonaId by remember { mutableStateOf("default") }
+  var personaMenuExpanded by remember { mutableStateOf(false) }
+  var webSearchEnabled by remember { mutableStateOf(false) }
+  var thinkMode by remember { mutableStateOf("auto") }
+  var chatSearchQuery by remember { mutableStateOf("") }
   var backupHosts by remember { mutableStateOf(prefs.getString("backup_hosts", "") ?: "") }
   var attachedFile by remember { mutableStateOf<Pair<String, String>?>(null) }
+  var attachedImage by remember { mutableStateOf<AttachedImage?>(null) }
   var updateInfo by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+  // API keys management state
+  var apiKeys by remember { mutableStateOf<List<ApiKeyItem>>(emptyList()) }
+  var apiKeysErr by remember { mutableStateOf<String?>(null) }
+  var apiKeysMsg by remember { mutableStateOf("") }
+  var newKeyLabel by remember { mutableStateOf("") }
+  var apiKeysLoading by remember { mutableStateOf(false) }
+
+  // Android TTS for read-aloud
+  var ttsReady by remember { mutableStateOf(false) }
+  var speakingMsgIndex by remember { mutableStateOf(-1) }
+  val ttsEngine = remember {
+    var engine: TextToSpeech? = null
+    engine = TextToSpeech(context.applicationContext) { status ->
+      if (status == TextToSpeech.SUCCESS) {
+        engine?.language = Locale("ru", "RU")
+        ttsReady = true
+      }
+    }
+    engine
+  }
+  DisposableEffect(Unit) {
+    onDispose {
+      try {
+        ttsEngine.stop()
+        ttsEngine.shutdown()
+      } catch (_: Exception) {}
+    }
+  }
+
+  // Android speech-to-text launcher
+  val speechLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.StartActivityForResult()
+  ) { result ->
+    if (result.resultCode == Activity.RESULT_OK) {
+      val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+      if (!spoken.isNullOrEmpty()) {
+        inputText = if (inputText.isBlank()) spoken else "${inputText.trimEnd()} $spoken"
+      }
+    }
+  }
 
   val filePickerLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.OpenDocument()
   ) { uri: Uri? ->
     if (uri != null) {
-      try {
-        var displayName = "file.txt"
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-          if (c.moveToFirst()) {
-            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0) displayName = c.getString(idx) ?: displayName
+      scope.launch {
+        try {
+          var displayName = "file.txt"
+          context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+              val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+              if (idx >= 0) displayName = c.getString(idx) ?: displayName
+            }
           }
-        }
-        val rawText = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { r ->
-          val buf = CharArray(40000)
-          val n = r.read(buf)
-          if (n > 0) String(buf, 0, n) else ""
-        } ?: ""
-        if (rawText.isNotBlank()) {
-          attachedFile = displayName to rawText
-        }
-      } catch (_: Exception) {}
+          val mime = context.contentResolver.getType(uri) ?: ""
+          val lower = displayName.lowercase()
+          val isImg = mime.startsWith("image/") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")
+          if (isImg) {
+            val encoded = withContext(Dispatchers.IO) { encodeUriToJpegBase64(context, uri, displayName, 1024) }
+            if (encoded != null) {
+              attachedImage = encoded
+            }
+          } else {
+            val rawText = withContext(Dispatchers.IO) {
+              context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { r ->
+                val buf = CharArray(40000)
+                val n = r.read(buf)
+                if (n > 0) String(buf, 0, n) else ""
+              } ?: ""
+            }
+            if (rawText.isNotBlank()) {
+              attachedFile = displayName to rawText
+            }
+          }
+        } catch (_: Exception) {}
+      }
     }
   }
 
-  // Check for APK updates
+  // Check for APK updates (current versionCode is 3)
   LaunchedEffect(serverAddr) {
     if (serverAddr.isBlank()) return@LaunchedEffect
     withContext(Dispatchers.IO) {
@@ -1083,10 +1476,10 @@ fun ChatScreen(
         if (conn.responseCode in 200..299) {
           val raw = conn.inputStream.bufferedReader().readText()
           val obj = JSONObject(raw)
-          val remoteCode = obj.optInt("android_version_code", 2)
+          val remoteCode = obj.optInt("android_version_code", 3)
           val remoteVer = obj.optString("android_version", "")
           val apkPath = obj.optString("apk_url", "/MeshWorker.apk")
-          if (remoteCode > 2 && remoteVer.isNotBlank()) {
+          if (remoteCode > 3 && remoteVer.isNotBlank()) {
             withContext(Dispatchers.Main) {
               updateInfo = remoteVer to "$baseUrl$apkPath"
             }
@@ -1094,6 +1487,15 @@ fun ChatScreen(
         }
         conn.disconnect()
       } catch (_: Exception) {}
+    }
+  }
+
+  // Background check for unread developer replies to user's feedback
+  LaunchedEffect(serverAddr, authToken) {
+    if (serverAddr.isNotBlank() && authToken.isNotBlank()) {
+      val (unread, list) = fetchMyFeedback(serverAddr, authToken, markSeen = false)
+      unreadReplies = unread
+      myFeedbackList = list
     }
   }
 
@@ -1115,17 +1517,27 @@ fun ChatScreen(
     }
   }
 
-  LaunchedEffect(settingsProgress > 0.5f, serverAddr) {
+  LaunchedEffect(settingsProgress > 0.5f, serverAddr, authToken) {
     if (settingsProgress > 0.5f) {
-      val res = checkServerConnection(serverAddr)
-      if (res.pool != null) poolStats = res.pool
-      if (res.peers.isNotEmpty()) {
-        val merged = (backupHosts.split(",").map { it.trim() }.filter { it.isNotEmpty() } + res.peers)
-          .distinct().take(12).joinToString(", ")
-        if (merged != backupHosts) {
-          backupHosts = merged
-          prefs.edit().putString("backup_hosts", merged).apply()
+      if (authToken.isNotBlank()) {
+        apiKeysLoading = true
+        val (err, keys) = fetchApiKeys(serverAddr, authToken)
+        apiKeysErr = err
+        apiKeys = keys
+        apiKeysLoading = false
+      }
+      while (true) {
+        val res = checkServerConnection(serverAddr)
+        poolStats = if (res.ok) res.pool else null
+        if (res.peers.isNotEmpty()) {
+          val merged = (backupHosts.split(",").map { it.trim() }.filter { it.isNotEmpty() } + res.peers)
+            .distinct().take(12).joinToString(", ")
+          if (merged != backupHosts) {
+            backupHosts = merged
+            prefs.edit().putString("backup_hosts", merged).apply()
+          }
         }
+        delay(5000)
       }
     }
   }
@@ -1160,25 +1572,52 @@ fun ChatScreen(
     messages = emptyList()
   }
 
-  fun sendMessage(text: String) {
-    val filePair = attachedFile
+  fun resolveActiveSystemPrompt(): String {
+    if (selectedPersonaId != "default") {
+      val preset = MURR_PERSONAS.firstOrNull { it.id == selectedPersonaId }?.prompt ?: ""
+      if (preset.isNotBlank()) return preset
+    }
+    return systemPrompt.trim()
+  }
+
+  fun sendMessage(text: String, historyOverride: List<ChatMsg>? = null) {
+    val filePair = if (historyOverride == null) attachedFile else null
+    val imgToSend = if (historyOverride == null) attachedImage else null
     var trimmed = text.trim()
-    if ((trimmed.isEmpty() && filePair == null) || isGenerating) return
+    if ((trimmed.isEmpty() && filePair == null && imgToSend == null) || isGenerating) return
     if (filePair != null) {
       val ext = filePair.first.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }
       val block = "📎 Файл: `${filePair.first}`\n```$ext\n${filePair.second}\n```"
       trimmed = if (trimmed.isNotEmpty()) "$trimmed\n\n$block" else block
       attachedFile = null
     }
-    inputText = ""
+    if (imgToSend != null) {
+      attachedImage = null
+    }
+    if (historyOverride == null) {
+      inputText = ""
+    }
 
-    val withUser = messages + ChatMsg("user", trimmed)
+    val displayPrompt = trimmed.ifEmpty { "Что изображено на этом фото?" }
+    val baseHistory = historyOverride ?: messages
+    val userChatMsg = ChatMsg(
+      role = "user",
+      content = if (imgToSend != null) "$displayPrompt\n\n[📷 ${imgToSend.name}]" else displayPrompt,
+      imageBase64 = imgToSend?.dataUri,
+    )
+    val withUser = baseHistory + userChatMsg
     messages = withUser + ChatMsg("assistant", "")
     isGenerating = true
 
     genJob = scope.launch {
       val t0 = System.nanoTime()
       var reply = ""
+      var thinkingBuf = ""
+      var thinkingActive = false
+      var thinkT0 = 0L
+      var thinkingSec = 0.0
+      var statusNote = ""
+      var sourcesList = emptyList<SearchSource>()
       var chunks = 0
       var finalMeta = ""
 
@@ -1192,18 +1631,40 @@ fun ChatScreen(
           var activeConn: HttpURLConnection? = null
           var lastErr: Exception? = null
           val reqMsgs = JSONArray()
-          withUser.takeLast(12).forEach { m ->
-            reqMsgs.put(JSONObject().apply {
-              put("role", m.role)
-              put("content", m.content)
-            })
+          val recentMsgs = withUser.takeLast(12)
+          recentMsgs.forEachIndexed { idx, m ->
+            val isLastImgMsg = idx == recentMsgs.lastIndex && imgToSend != null && m.role == "user"
+            if (isLastImgMsg) {
+              val parts = JSONArray().apply {
+                put(JSONObject().apply {
+                  put("type", "text")
+                  put("text", displayPrompt)
+                })
+                put(JSONObject().apply {
+                  put("type", "image_url")
+                  put("image_url", JSONObject().apply { put("url", imgToSend!!.dataUri) })
+                })
+              }
+              reqMsgs.put(JSONObject().apply {
+                put("role", "user")
+                put("content", parts)
+              })
+            } else {
+              reqMsgs.put(JSONObject().apply {
+                put("role", m.role)
+                put("content", m.content)
+              })
+            }
           }
+          val activeSys = resolveActiveSystemPrompt()
           val payload = JSONObject().apply {
             put("messages", reqMsgs)
-            if (systemPrompt.isNotBlank()) put("system_prompt", systemPrompt.trim())
+            if (activeSys.isNotBlank()) put("system_prompt", activeSys)
             put("max_new_tokens", 1024)
-            put("temperature", 0.8)
+            put("temperature", 0.6)
             put("top_p", 0.9)
+            put("web_search", webSearchEnabled)
+            put("think_mode", thinkMode)
           }
           val bodyBytes = payload.toString().toByteArray(Charsets.UTF_8)
 
@@ -1264,21 +1725,106 @@ fun ChatScreen(
             val line = reader.readLine() ?: break
             if (!line.startsWith("data: ")) continue
             val obj = JSONObject(line.removePrefix("data: "))
-            if (obj.has("queue") && reply.isEmpty()) {
+            if (obj.has("queue") && reply.isEmpty() && !thinkingActive) {
               val qPos = obj.optInt("queue", 1)
+              statusNote = "⏳ В очереди (позиция $qPos) — сейчас отвечаю другим пользователям..."
+              val snap = statusNote
+              val srcs = sourcesList
               withContext(Dispatchers.Main) {
-                messages = withUser + ChatMsg("assistant", "⏳ В очереди (позиция $qPos) — сейчас отвечаю другим пользователям...")
+                messages = withUser + ChatMsg("assistant", snap, sources = srcs)
+              }
+            }
+            if (obj.has("status") && reply.isEmpty()) {
+              statusNote = obj.optString("status", "")
+              val snap = statusNote
+              val srcs = sourcesList
+              val th = thinkingBuf
+              val thSec = thinkingSec
+              val thAct = thinkingActive
+              withContext(Dispatchers.Main) {
+                if (snap.isNotBlank()) {
+                  messages = withUser + ChatMsg("assistant", snap, sources = srcs, thinking = th, thinkingSec = thSec, isThinking = thAct)
+                }
+              }
+            }
+            if (obj.has("sources")) {
+              val sArr = obj.optJSONArray("sources")
+              if (sArr != null && sArr.length() > 0) {
+                val parsed = mutableListOf<SearchSource>()
+                for (si in 0 until sArr.length()) {
+                  val so = sArr.optJSONObject(si) ?: continue
+                  parsed.add(SearchSource(so.optString("title", "Источник"), so.optString("url", "")))
+                }
+                sourcesList = parsed
+                val curDisplay = reply.ifEmpty { statusNote }
+                val srcs = sourcesList
+                val th = thinkingBuf
+                val thSec = thinkingSec
+                val thAct = thinkingActive
+                withContext(Dispatchers.Main) {
+                  messages = withUser + ChatMsg("assistant", curDisplay, sources = srcs, thinking = th, thinkingSec = thSec, isThinking = thAct)
+                }
+              }
+            }
+            if (obj.optBoolean("thinking_start", false)) {
+              if (!thinkingActive) {
+                thinkingActive = true
+                if (thinkT0 == 0L) thinkT0 = System.nanoTime()
+              }
+              val cur = reply
+              val srcs = sourcesList
+              val th = thinkingBuf
+              val thSec = ((System.nanoTime() - thinkT0) / 1e9).coerceAtLeast(0.1)
+              withContext(Dispatchers.Main) {
+                messages = withUser + ChatMsg("assistant", cur, sources = srcs, thinking = th, thinkingSec = thSec, isThinking = true)
+              }
+            }
+            if (obj.has("thinking")) {
+              if (!thinkingActive) {
+                thinkingActive = true
+                if (thinkT0 == 0L) thinkT0 = System.nanoTime()
+              }
+              thinkingBuf += obj.optString("thinking", "")
+              thinkingSec = ((System.nanoTime() - thinkT0) / 1e9).coerceAtLeast(0.1)
+              val cur = reply
+              val srcs = sourcesList
+              val th = thinkingBuf
+              val thSec = thinkingSec
+              withContext(Dispatchers.Main) {
+                messages = withUser + ChatMsg("assistant", cur, sources = srcs, thinking = th, thinkingSec = thSec, isThinking = true)
+              }
+            }
+            if (obj.optBoolean("thinking_done", false)) {
+              thinkingActive = false
+              thinkingSec = obj.optDouble("thinking_sec", if (thinkT0 > 0L) (System.nanoTime() - thinkT0) / 1e9 else 0.1).coerceAtLeast(0.1)
+              val cur = reply
+              val srcs = sourcesList
+              val th = thinkingBuf
+              val thSec = thinkingSec
+              withContext(Dispatchers.Main) {
+                messages = withUser + ChatMsg("assistant", cur, sources = srcs, thinking = th, thinkingSec = thSec, isThinking = false)
               }
             }
             if (obj.has("token")) {
+              if (thinkingActive) {
+                thinkingActive = false
+                thinkingSec = if (thinkT0 > 0L) ((System.nanoTime() - thinkT0) / 1e9).coerceAtLeast(0.1) else 0.1
+              }
               chunks += 1
               reply += obj.getString("token")
               val cur = reply
+              val srcs = sourcesList
+              val th = thinkingBuf
+              val thSec = thinkingSec
               withContext(Dispatchers.Main) {
-                messages = withUser + ChatMsg("assistant", cur)
+                messages = withUser + ChatMsg("assistant", cur, sources = srcs, thinking = th, thinkingSec = thSec, isThinking = false)
               }
             }
             if (obj.optBoolean("done", false)) {
+              if (thinkingActive) {
+                thinkingActive = false
+                thinkingSec = if (thinkT0 > 0L) ((System.nanoTime() - thinkT0) / 1e9).coerceAtLeast(0.1) else 0.1
+              }
               val el = obj.optDouble("elapsed", (System.nanoTime() - t0) / 1e9)
               val tps = obj.optDouble("tps", if (el > 0) chunks / el else 0.0)
               val toks = obj.optInt("tokens", chunks)
@@ -1300,12 +1846,25 @@ fun ChatScreen(
           if (chunks > 0) String.format("остановлено · %.2f с · %.1f ток/с (%d ток.)", elapsed, chunks / elapsed.coerceAtLeast(0.01), chunks)
           else ""
         }
-        val finalMsgs = withUser + ChatMsg("assistant", reply.trim(), meta)
+        if (thinkingActive) {
+          thinkingActive = false
+          thinkingSec = if (thinkT0 > 0L) ((System.nanoTime() - thinkT0) / 1e9).coerceAtLeast(0.1) else 0.1
+        }
+        val finalMsgs = withUser + ChatMsg("assistant", reply.trim(), meta, sources = sourcesList, thinking = thinkingBuf.trim(), thinkingSec = thinkingSec, isThinking = false)
         messages = finalMsgs
         persistCurrent(finalMsgs)
         isGenerating = false
       }
     }
+  }
+
+  fun regenerateLast() {
+    if (isGenerating || messages.size < 2) return
+    val withoutLastAst = if (messages.lastOrNull()?.role == "assistant") messages.dropLast(1) else messages
+    val lastUser = withoutLastAst.lastOrNull() ?: return
+    if (lastUser.role != "user") return
+    val priorHistory = withoutLastAst.dropLast(1)
+    sendMessage(lastUser.content, historyOverride = priorHistory)
   }
 
   LaunchedEffect(messages.size) {
@@ -1319,52 +1878,79 @@ fun ChatScreen(
     gesturesEnabled = settingsProgress < 0.05f,
     drawerContent = {
       ModalDrawerSheet(
-        drawerContainerColor = p.elevated,
-        modifier = Modifier.width(295.dp)
+        drawerContainerColor = if (p.isLiquid) Color(if (p.isDark) 0xF20D2019 else 0xF5F4FAF6) else p.elevated,
+        modifier = Modifier.width(300.dp)
       ) {
         Column(
           modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp)
+          verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Text("Чаты", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = p.text)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              MurrCatLogo(size = 26.dp, accent = p.accent, eyeColor = p.bg)
+              Text("murr AI", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = p.text)
+            }
             Button(
               onClick = {
                 startNewChat()
                 scope.launch { drawerState.close() }
               },
               contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-              colors = ButtonDefaults.buttonColors(containerColor = p.accent),
+              colors = ButtonDefaults.buttonColors(containerColor = p.ctaBg, contentColor = p.ctaFg),
               shape = RoundedCornerShape(10.dp)
             ) {
-              Text("+ Новый", fontSize = 12.5.sp, color = Color.White)
+              Text("+ Новый чат", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p.ctaFg)
             }
           }
 
-          HorizontalDivider(color = p.border)
+          OutlinedTextField(
+            value = chatSearchQuery,
+            onValueChange = { chatSearchQuery = it },
+            placeholder = { Text("Поиск по чатам...", fontSize = 13.sp, color = p.muted) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = p.text),
+            colors = OutlinedTextFieldDefaults.colors(
+              focusedContainerColor = p.surface,
+              unfocusedContainerColor = p.surface,
+              focusedBorderColor = p.accent,
+              unfocusedBorderColor = p.border,
+            ),
+            modifier = Modifier.fillMaxWidth()
+          )
+
+          Text("НЕДАВНИЕ", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, color = p.muted)
+
+          val filteredChats = remember(savedChats, chatSearchQuery) {
+            val q = chatSearchQuery.trim().lowercase()
+            if (q.isEmpty()) savedChats
+            else savedChats.filter { c ->
+              c.title.lowercase().contains(q) || c.messages.any { it.content.lowercase().contains(q) }
+            }
+          }
 
           LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
           ) {
-            if (savedChats.isEmpty()) {
+            if (filteredChats.isEmpty()) {
               item {
                 Text(
-                  "История пока пуста. Все чаты хранятся локально на этом телефоне.",
+                  if (savedChats.isEmpty()) "История пока пуста. Все чаты хранятся локально на этом телефоне." else "Ничего не найдено.",
                   fontSize = 13.sp,
                   color = p.muted,
                   modifier = Modifier.padding(vertical = 8.dp)
                 )
               }
             } else {
-              items(savedChats, key = { it.id }) { chat ->
+              items(filteredChats, key = { it.id }) { chat ->
                 val active = chat.id == currentChatId
                 Row(
                   modifier = Modifier
@@ -1386,7 +1972,7 @@ fun ChatScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontSize = 13.5.sp,
-                    color = p.text,
+                    color = if (active) p.accentText else p.text,
                     modifier = Modifier.weight(1f)
                   )
                   Text(
@@ -1436,11 +2022,31 @@ fun ChatScreen(
               fbStatus = null
               showFeedback = true
               scope.launch { drawerState.close() }
+              scope.launch {
+                fbLoadingMy = true
+                val (unread, list) = fetchMyFeedback(serverAddr, authToken, markSeen = true)
+                unreadReplies = unread
+                myFeedbackList = list
+                fbLoadingMy = false
+              }
             },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
           ) {
-            Text("✉ Обратная связь", fontSize = 13.sp, color = p.text)
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              Text("✉ Обратная связь", fontSize = 13.sp, color = p.text)
+              if (unreadReplies > 0) {
+                Box(
+                  modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(p.accentText)
+                )
+              }
+            }
           }
           Text(
             "Воркер: $tunnelStatus",
@@ -1454,10 +2060,13 @@ fun ChatScreen(
     if (showFeedback) {
       AlertDialog(
         onDismissRequest = { if (!fbSending) showFeedback = false },
-        containerColor = p.elevated,
+        containerColor = if (p.isLiquid) Color(if (p.isDark) 0xFF122820 else 0xFFF5FBF7) else p.elevated,
         title = { Text("Обратная связь", color = p.text, fontWeight = FontWeight.Bold) },
         text = {
-          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
             Text(
               "Нашли ошибку или есть идея? Напишите нам — сообщение сохранится на сервере.",
               fontSize = 12.5.sp,
@@ -1489,19 +2098,68 @@ fun ChatScreen(
               value = fbMessage,
               onValueChange = { fbMessage = it },
               label = { Text("Сообщение") },
-              minLines = 3,
-              maxLines = 5,
+              minLines = 2,
+              maxLines = 4,
               modifier = Modifier.fillMaxWidth()
             )
             fbStatus?.let { (ok, msg) ->
               Text(msg, fontSize = 12.sp, color = if (ok) p.accentText else p.danger)
+            }
+            if (fbLoadingMy) {
+              Text("Загрузка моих обращений...", fontSize = 11.5.sp, color = p.muted)
+            } else if (myFeedbackList.isNotEmpty()) {
+              HorizontalDivider(color = p.border)
+              Text("Мои обращения и ответы", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = p.text)
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                myFeedbackList.forEach { item ->
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(10.dp))
+                      .background(p.surface)
+                      .border(1.dp, p.border, RoundedCornerShape(10.dp))
+                      .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                  ) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                      Text(item.category, fontSize = 11.sp, color = p.muted)
+                      Text(item.timestamp, fontSize = 11.sp, color = p.muted)
+                    }
+                    Text(item.message, fontSize = 12.5.sp, color = p.text)
+                    if (item.adminReply.isNotBlank()) {
+                      Column(
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .clip(RoundedCornerShape(8.dp))
+                          .background(p.accentSoft)
+                          .border(1.dp, p.accent, RoundedCornerShape(8.dp))
+                          .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                      ) {
+                        Text(
+                          "👑 Ответ разработчика · ${item.adminReplyAt}",
+                          fontSize = 11.sp,
+                          fontWeight = FontWeight.SemiBold,
+                          color = p.accentText
+                        )
+                        Text(item.adminReply, fontSize = 12.5.sp, color = p.text)
+                      }
+                    } else {
+                      Text("Ожидает ответа...", fontSize = 11.sp, color = p.muted)
+                    }
+                  }
+                }
+              }
             }
           }
         },
         confirmButton = {
           Button(
             enabled = !fbSending,
-            colors = ButtonDefaults.buttonColors(containerColor = p.accent),
+            colors = ButtonDefaults.buttonColors(containerColor = p.ctaBg, contentColor = p.ctaFg),
             onClick = {
               val trimmed = fbMessage.trim()
               if (trimmed.isEmpty()) {
@@ -1516,13 +2174,13 @@ fun ChatScreen(
                 fbSending = false
                 if (res.first) {
                   fbMessage = ""
-                  delay(900)
-                  showFeedback = false
+                  val (_, list) = fetchMyFeedback(serverAddr, authToken, markSeen = true)
+                  myFeedbackList = list
                 }
               }
             }
           ) {
-            Text(if (fbSending) "Отправка..." else "Отправить", color = Color.White)
+            Text(if (fbSending) "Отправка..." else "Отправить", color = p.ctaFg)
           }
         },
         dismissButton = {
@@ -1535,7 +2193,7 @@ fun ChatScreen(
     BoxWithConstraints(
       modifier = Modifier
         .fillMaxSize()
-        .background(p.bg)
+        .background(if (p.isLiquid) Color.Transparent else p.bg)
     ) {
       val widthPx = with(LocalDensity.current) { maxWidth.toPx() }.coerceAtLeast(1f)
 
@@ -1544,7 +2202,7 @@ fun ChatScreen(
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.systemBars)
       ) {
-        // Top bar: ☰ (left) + murr / Личный ИИ-помощник + (+ новый чат) + spacer for morphing ⚙/→ (right)
+        // Mobile top bar: circular ☰ (left) + centered murr [AI] + circular new-chat ✎ + morphing ⚙/→ spacer (right)
         Row(
           modifier = Modifier
             .fillMaxWidth()
@@ -1552,48 +2210,119 @@ fun ChatScreen(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          Box(
+            modifier = Modifier
+              .size(38.dp)
+              .clip(CircleShape)
+              .background(p.elevated)
+              .border(1.dp, p.border, CircleShape)
+              .clickable { scope.launch { drawerState.open() } },
+            contentAlignment = Alignment.Center
+          ) {
+            VectorMenuIcon(color = p.text, size = 18.dp)
+          }
+
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+          ) {
+            MurrCatLogo(size = 24.dp, accent = p.accent, eyeColor = if (p.isDark) Color(0xFF0B1C15) else Color.White)
+            Text("murr", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = p.text, letterSpacing = (-0.3).sp)
             Box(
               modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .clickable { scope.launch { drawerState.open() } },
-              contentAlignment = Alignment.Center
+                .clip(RoundedCornerShape(7.dp))
+                .background(p.accentSoft)
+                .border(1.dp, p.border, RoundedCornerShape(7.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
-              Text("☰", fontSize = 20.sp, color = p.text)
-            }
-            Column {
-              Text("murr AI", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = p.text, lineHeight = 20.sp)
-              Text("Личный ИИ-помощник", fontSize = 11.5.sp, color = p.muted, lineHeight = 14.sp)
+              Text("AI", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = p.accentText)
             }
           }
 
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
           ) {
-            Column(
+            Box(
               modifier = Modifier
                 .alpha((1f - settingsProgress * 2.2f).coerceIn(0f, 1f))
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(enabled = settingsProgress < 0.2f) { startNewChat() }
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-              horizontalAlignment = Alignment.CenterHorizontally,
-              verticalArrangement = Arrangement.spacedBy(2.dp)
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(p.elevated)
+                .border(1.dp, p.border, CircleShape)
+                .clickable(enabled = settingsProgress < 0.2f) { startNewChat() },
+              contentAlignment = Alignment.Center
             ) {
-              Box(
-                modifier = Modifier
-                  .size(24.dp)
-                  .clip(CircleShape)
-                  .background(p.surface)
-                  .border(1.dp, p.border, CircleShape),
-                contentAlignment = Alignment.Center
-              ) {
-                Text("+", fontSize = 16.sp, color = p.text, lineHeight = 16.sp)
-              }
-              Text("новый чат", fontSize = 9.5.sp, color = p.muted, lineHeight = 11.sp)
+              VectorEditIcon(color = p.text, size = 16.dp)
             }
             Spacer(modifier = Modifier.size(38.dp))
+          }
+        }
+
+        // Figma-style Persona selector capsule (default "Стандартный" with no model picker)
+        val activePersona = MURR_PERSONAS.firstOrNull { it.id == selectedPersonaId } ?: MURR_PERSONAS.first()
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 4.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Box {
+            Row(
+              modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(p.elevated)
+                .border(1.dp, p.border, RoundedCornerShape(999.dp))
+                .clickable { personaMenuExpanded = true }
+                .padding(horizontal = 13.dp, vertical = 7.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+              VectorStarIcon(color = p.accentText, size = 14.dp)
+              Text(activePersona.label, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = p.text)
+              VectorChevronDownIcon(color = p.muted, size = 13.dp)
+            }
+            DropdownMenu(
+              expanded = personaMenuExpanded,
+              onDismissRequest = { personaMenuExpanded = false },
+              modifier = Modifier.background(if (p.isLiquid) Color(if (p.isDark) 0xFF11261E else 0xFFF7FBF8) else p.elevated)
+            ) {
+              MURR_PERSONAS.forEach { opt ->
+                val isSel = opt.id == selectedPersonaId
+                DropdownMenuItem(
+                  text = {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                      verticalAlignment = Alignment.CenterVertically
+                    ) {
+                      Text(
+                        opt.label,
+                        fontSize = 13.5.sp,
+                        fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isSel) p.accentText else p.text
+                      )
+                      if (isSel) Text("  ✓", fontSize = 13.sp, color = p.accentText)
+                    }
+                  },
+                  onClick = {
+                    selectedPersonaId = opt.id
+                    personaMenuExpanded = false
+                  }
+                )
+              }
+            }
+          }
+          if (currentChatId != null && messages.isNotEmpty()) {
+            Text(
+              "Чат · ${messages.size} сообщ.",
+              fontSize = 11.5.sp,
+              color = p.muted,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
           }
         }
 
@@ -1613,65 +2342,118 @@ fun ChatScreen(
               modifier = Modifier.fillMaxWidth(),
               verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-              Spacer(modifier = Modifier.height(6.dp))
+              // Deep Emerald Figma Hero Card
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clip(RoundedCornerShape(24.dp))
+                  .background(
+                    Brush.linearGradient(
+                      listOf(Color(0xFF113327), Color(0xFF1A4636), Color(0xFF225744))
+                    )
+                  )
+                  .border(1.dp, Color(0x30B5D9BF), RoundedCornerShape(24.dp))
+                  .padding(horizontal = 20.dp, vertical = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Column(
+                  modifier = Modifier.weight(1f),
+                  verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                  Row(
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(999.dp))
+                      .background(Color(0x18FFFFFF))
+                      .border(1.dp, Color(0x2EB5D9BF), RoundedCornerShape(999.dp))
+                      .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                  ) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF8CE0B8)))
+                    Text(
+                      "ВАШ ИИ-АССИСТЕНТ",
+                      fontSize = 9.5.sp,
+                      fontWeight = FontWeight.SemiBold,
+                      letterSpacing = 0.7.sp,
+                      color = Color(0xFFCBE8D4)
+                    )
+                  }
+                  Text(
+                    "Привет, я Murr.",
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 29.sp,
+                    color = Color.White
+                  )
+                  Text(
+                    "Помогу придумать, разобраться и сделать.",
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = Color(0xCCF2F7F4)
+                  )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                MurrCatLogo(size = 76.dp, accent = Color(0xFF84CFC0), eyeColor = Color(0xFF163B2E))
+              }
+
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
               ) {
-                MurrCatLogo(size = 44.dp, accent = p.accent, eyeColor = p.bg)
-                Row(
-                  modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(p.accentSoft)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                  Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(p.accent))
-                  Text("Рядом, когда нужно", fontSize = 12.sp, color = p.accentText, fontWeight = FontWeight.Medium)
-                }
+                Text(
+                  "С чего начнём?",
+                  fontSize = 16.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  color = p.text
+                )
+                Text(
+                  "4 ИДЕИ",
+                  fontSize = 10.5.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  letterSpacing = 0.8.sp,
+                  color = p.muted
+                )
               }
 
-              Text(
-                "Меньше рутины.\nБольше идей.",
-                fontSize = 29.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 34.sp,
-                color = p.text
-              )
-              Text(
-                "Спросите, придумайте, разберитесь.\nА я помогу найти простое решение.",
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = p.muted
-              )
-
-              Text(
-                "С ЧЕГО НАЧНЁМ?",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-                color = p.muted
-              )
-
-              Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                StarterCard(
-                  p = p,
-                  icon = "✎",
-                  title = "Написать текст",
-                  sub = "От письма до поста",
-                  modifier = Modifier.weight(1f),
-                  onClick = { sendMessage("Помоги написать короткое и живое сообщение другу") }
-                )
-                StarterCard(
-                  p = p,
-                  icon = "💡",
-                  title = "Найти идею",
-                  sub = "Свежий взгляд на всё",
-                  modifier = Modifier.weight(1f),
-                  onClick = { sendMessage("Подкинь 5 необычных идей для пет-проекта") }
-                )
+              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                  StarterCard(
+                    p = p,
+                    icon = "💡",
+                    title = "Придумать идеи",
+                    sub = "Подарок, проект, отдых",
+                    modifier = Modifier.weight(1f),
+                    onClick = { sendMessage("Подкинь 5 свежих и нестандартных идей для проекта, подарка или выходных") }
+                  )
+                  StarterCard(
+                    p = p,
+                    icon = "✎",
+                    title = "Написать текст",
+                    sub = "Письмо, пост, черновик",
+                    modifier = Modifier.weight(1f),
+                    onClick = { sendMessage("Помоги написать живой, понятный текст, письмо или пост") }
+                  )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                  StarterCard(
+                    p = p,
+                    icon = "📖",
+                    title = "Разобраться",
+                    sub = "Просто о сложном",
+                    modifier = Modifier.weight(1f),
+                    onClick = { sendMessage("Объясни простыми словами, как устроены современные нейросети") }
+                  )
+                  StarterCard(
+                    p = p,
+                    icon = "🗓",
+                    title = "Составить план",
+                    sub = "Чёткие шаги к цели",
+                    modifier = Modifier.weight(1f),
+                    onClick = { sendMessage("Помоги составить пошаговый план на неделю, чтобы всё успеть и не выгореть") }
+                  )
+                }
               }
 
               if (savedChats.isNotEmpty()) {
@@ -1715,17 +2497,39 @@ fun ChatScreen(
             }
           }
         } else {
-          items(messages) { msg ->
+          itemsIndexed(messages) { msgIdx, msg ->
             val isUser = msg.role == "user"
             if (isUser) {
               Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Box(
+                Column(
                   modifier = Modifier
-                    .widthIn(max = 300.dp)
+                    .widthIn(max = 305.dp)
                     .clip(RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp))
                     .background(p.userBubble)
-                    .padding(horizontal = 14.dp, vertical = 11.dp)
+                    .border(1.dp, p.border, RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp))
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                  verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                  val decodedBmp = remember(msg.imageBase64) {
+                    val b64 = msg.imageBase64
+                    if (b64.isNullOrBlank()) null
+                    else try {
+                      val clean = b64.substringAfter("base64,", b64)
+                      val bytes = Base64.decode(clean, Base64.DEFAULT)
+                      BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    } catch (_: Exception) { null }
+                  }
+                  decodedBmp?.let { bmp ->
+                    Image(
+                      bitmap = bmp.asImageBitmap(),
+                      contentDescription = "Фото",
+                      contentScale = ContentScale.Crop,
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 180.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                    )
+                  }
                   SelectionContainer {
                     Text(msg.content, fontSize = 14.5.sp, lineHeight = 20.sp, color = p.userText)
                   }
@@ -1733,19 +2537,125 @@ fun ChatScreen(
               }
             } else {
               var copied by remember(msg.content) { mutableStateOf(false) }
-              Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              val isSpeakingThis = speakingMsgIndex == msgIdx
+              Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                   MurrCatLogo(size = 18.dp, accent = p.accent, eyeColor = p.bg)
                   Text("murr AI", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.text)
                   Text("· На вашей стороне", fontSize = 12.sp, color = p.muted)
                 }
-                SelectionContainer {
-                  Text(
-                    text = msg.content.ifEmpty { "..." },
-                    fontSize = 14.5.sp,
-                    lineHeight = 21.sp,
-                    color = p.text
-                  )
+                if (msg.sources.isNotEmpty()) {
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(12.dp))
+                      .background(p.elevated)
+                      .border(1.dp, p.border, RoundedCornerShape(12.dp))
+                      .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                  ) {
+                    Text(
+                      "🔎 Поиск в интернете · ${msg.sources.size} ресурс.",
+                      fontSize = 11.5.sp,
+                      fontWeight = FontWeight.SemiBold,
+                      color = p.accentText
+                    )
+                    Row(
+                      modifier = Modifier.horizontalScroll(rememberScrollState()),
+                      horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                      msg.sources.forEach { src ->
+                        val host = try {
+                          URL(src.url).host.removePrefix("www.")
+                        } catch (_: Exception) { "" }
+                        Row(
+                          modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(p.surface)
+                            .border(1.dp, p.border, RoundedCornerShape(9.dp))
+                            .clickable(enabled = src.url.isNotBlank()) {
+                              try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(src.url)))
+                              } catch (_: Exception) {}
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                          verticalAlignment = Alignment.CenterVertically
+                        ) {
+                          Text(
+                            text = if (host.isNotEmpty()) "🌐 $host · ${src.title.take(30)}" else "🌐 ${src.title.take(36)}",
+                            fontSize = 11.sp,
+                            color = p.text,
+                            maxLines = 1
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+                if (msg.isThinking || msg.thinking.isNotEmpty()) {
+                  var thinkExpanded by remember(msgIdx) { mutableStateOf(false) }
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(12.dp))
+                      .background(p.elevated)
+                      .border(1.dp, if (msg.isThinking) p.accent.copy(alpha = 0.55f) else p.border, RoundedCornerShape(12.dp))
+                      .clickable { thinkExpanded = !thinkExpanded }
+                      .padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                  ) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                      ) {
+                        Box(
+                          modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(p.accent)
+                        )
+                        Text(
+                          text = if (msg.isThinking) {
+                            String.format("Думаю... %.1f с", msg.thinkingSec.coerceAtLeast(0.1))
+                          } else {
+                            String.format("Размышляла %.1f с", msg.thinkingSec.coerceAtLeast(0.1))
+                          },
+                          fontSize = 12.sp,
+                          fontWeight = FontWeight.SemiBold,
+                          color = p.accentText
+                        )
+                      }
+                      Text(
+                        text = if (thinkExpanded) "Скрыть ▴" else "Показать ▾",
+                        fontSize = 11.sp,
+                        color = p.muted
+                      )
+                    }
+                    if (thinkExpanded) {
+                      HorizontalDivider(color = p.border)
+                      Text(
+                        text = msg.thinking.ifBlank { "Анализирую задачу..." },
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = p.muted
+                      )
+                    }
+                  }
+                }
+                if (msg.content.isNotEmpty() || !msg.isThinking) {
+                  SelectionContainer {
+                    Text(
+                      text = msg.content.ifEmpty { "..." },
+                      fontSize = 14.5.sp,
+                      lineHeight = 21.sp,
+                      color = p.text
+                    )
+                  }
                 }
                 if (msg.content.isNotEmpty()) {
                   HorizontalDivider(color = p.border)
@@ -1754,30 +2664,69 @@ fun ChatScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                   ) {
-                    Box(
-                      modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(p.elevated)
-                        .border(1.dp, if (copied) p.accent else p.border, RoundedCornerShape(8.dp))
-                        .clickable {
-                          val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                          cm.setPrimaryClip(ClipData.newPlainText("murr AI", msg.content))
-                          copied = true
-                          scope.launch {
-                            delay(1500)
-                            copied = false
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                      Box(
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(8.dp))
+                          .background(p.elevated)
+                          .border(1.dp, if (copied) p.accent else p.border, RoundedCornerShape(8.dp))
+                          .clickable {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("murr AI", msg.content))
+                            copied = true
+                            scope.launch {
+                              delay(1500)
+                              copied = false
+                            }
                           }
+                          .padding(horizontal = 9.dp, vertical = 5.dp)
+                      ) {
+                        Text(
+                          text = if (copied) "✓ Скопировано" else "⧉ Копир.",
+                          fontSize = 11.5.sp,
+                          color = if (copied) p.accentText else p.muted
+                        )
+                      }
+                      if (ttsReady) {
+                        Box(
+                          modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isSpeakingThis) p.accentSoft else p.elevated)
+                            .border(1.dp, if (isSpeakingThis) p.accent else p.border, RoundedCornerShape(8.dp))
+                            .clickable {
+                              if (isSpeakingThis) {
+                                ttsEngine.stop()
+                                speakingMsgIndex = -1
+                              } else {
+                                val cleanSpeech = msg.content.replace(Regex("```[\\s\\S]*?```"), " фрагмент кода ").replace(Regex("[*_`#>]"), " ").trim()
+                                ttsEngine.speak(cleanSpeech.take(3500), TextToSpeech.QUEUE_FLUSH, null, "murr_$msgIdx")
+                                speakingMsgIndex = msgIdx
+                              }
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                          Text(
+                            text = if (isSpeakingThis) "⏹ Стоп" else "🔊",
+                            fontSize = 11.5.sp,
+                            color = if (isSpeakingThis) p.accentText else p.muted
+                          )
                         }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                      Text(
-                        text = if (copied) "✓ Скопировано" else "⧉ Копировать",
-                        fontSize = 11.5.sp,
-                        color = if (copied) p.accentText else p.muted
-                      )
+                      }
+                      if (msgIdx == messages.lastIndex && !isGenerating) {
+                        Box(
+                          modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(p.elevated)
+                            .border(1.dp, p.border, RoundedCornerShape(8.dp))
+                            .clickable { regenerateLast() }
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                          Text("🔄 Заново", fontSize = 11.5.sp, color = p.muted)
+                        }
+                      }
                     }
                     if (msg.meta.isNotEmpty()) {
-                      Text(msg.meta, fontSize = 11.sp, color = p.muted)
+                      Text(msg.meta, fontSize = 10.5.sp, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                   }
                 }
@@ -1787,7 +2736,7 @@ fun ChatScreen(
         }
       }
 
-      // Bottom composer card (murr style)
+      // Bottom two-tier glass composer card (Figma Murr style)
       Column(
         modifier = Modifier
           .fillMaxWidth()
@@ -1815,58 +2764,76 @@ fun ChatScreen(
             Text("↓ Скачать", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = p.accentText)
           }
         }
-        attachedFile?.let { (fname, fcontent) ->
+        if (attachedFile != null || attachedImage != null) {
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(bottom = 6.dp),
+              .padding(bottom = 6.dp)
+              .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Row(
-              modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(p.elevated)
-                .border(1.dp, p.border, RoundedCornerShape(999.dp))
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-              Text("📄 $fname (${maxOf(1, fcontent.length / 1024)} КБ)", fontSize = 12.sp, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-              Text(
-                "✕",
-                fontSize = 12.sp,
-                color = p.muted,
-                modifier = Modifier.clickable { attachedFile = null }.padding(horizontal = 2.dp)
-              )
+            attachedImage?.let { img ->
+              Row(
+                modifier = Modifier
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(p.elevated)
+                  .border(1.dp, p.border, RoundedCornerShape(12.dp))
+                  .padding(4.dp, 4.dp, 10.dp, 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+              ) {
+                img.preview?.let { bmp ->
+                  Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = img.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp))
+                  )
+                }
+                Text(img.name, fontSize = 12.sp, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                  "✕",
+                  fontSize = 12.sp,
+                  color = p.muted,
+                  modifier = Modifier.clickable { attachedImage = null }.padding(horizontal = 2.dp)
+                )
+              }
+            }
+            attachedFile?.let { (fname, fcontent) ->
+              Row(
+                modifier = Modifier
+                  .clip(RoundedCornerShape(999.dp))
+                  .background(p.elevated)
+                  .border(1.dp, p.border, RoundedCornerShape(999.dp))
+                  .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+              ) {
+                Text("📄 $fname (${maxOf(1, fcontent.length / 1024)} КБ)", fontSize = 12.sp, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                  "✕",
+                  fontSize = 12.sp,
+                  color = p.muted,
+                  modifier = Modifier.clickable { attachedFile = null }.padding(horizontal = 2.dp)
+                )
+              }
             }
           }
         }
-        Row(
+        Column(
           modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(p.elevated)
-            .border(1.dp, p.border, RoundedCornerShape(20.dp))
-            .padding(start = 8.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
-          verticalAlignment = Alignment.Bottom,
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
+            .border(1.dp, p.border, RoundedCornerShape(22.dp))
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-          Box(
-            modifier = Modifier
-              .padding(bottom = 8.dp)
-              .size(36.dp)
-              .clip(RoundedCornerShape(10.dp))
-              .background(p.surface)
-              .border(1.dp, p.border, RoundedCornerShape(10.dp))
-              .clickable { filePickerLauncher.launch(arrayOf("text/*", "application/json", "application/xml", "*/*")) },
-            contentAlignment = Alignment.Center
-          ) {
-            Text("📎", fontSize = 16.sp)
-          }
           OutlinedTextField(
             value = inputText,
             onValueChange = { inputText = it },
-            placeholder = { Text("Спросите или прикрепите файл...", color = p.muted, fontSize = 14.5.sp) },
+            placeholder = { Text("Спросите что угодно...", color = p.muted, fontSize = 14.5.sp) },
             maxLines = 4,
             colors = OutlinedTextFieldDefaults.colors(
               focusedBorderColor = Color.Transparent,
@@ -1876,37 +2843,142 @@ fun ChatScreen(
               focusedTextColor = p.text,
               unfocusedTextColor = p.text,
             ),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.fillMaxWidth()
           )
-          Box(modifier = Modifier.padding(bottom = 8.dp)) {
-            if (isGenerating) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Row(
+              modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(end = 8.dp),
+              horizontalArrangement = Arrangement.spacedBy(7.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              // Vector paperclip circle button
               Box(
                 modifier = Modifier
-                  .size(38.dp)
+                  .size(36.dp)
                   .clip(CircleShape)
-                  .background(p.danger)
-                  .clickable { genJob?.cancel() },
+                  .background(p.surface)
+                  .border(1.dp, p.border, CircleShape)
+                  .clickable { filePickerLauncher.launch(arrayOf("image/*", "text/*", "application/json", "application/xml", "*/*")) },
                 contentAlignment = Alignment.Center
               ) {
-                Text("■", fontSize = 14.sp, color = Color.White)
+                VectorPaperclipIcon(color = p.text, size = 17.dp)
               }
-            } else {
+              // Text capsule web-search toggle: Поиск: Авто / Поиск: Вкл
+              Row(
+                modifier = Modifier
+                  .height(36.dp)
+                  .clip(RoundedCornerShape(999.dp))
+                  .background(if (webSearchEnabled) p.accentSoft else p.surface)
+                  .border(1.dp, if (webSearchEnabled) p.accent else p.border, RoundedCornerShape(999.dp))
+                  .clickable { webSearchEnabled = !webSearchEnabled }
+                  .padding(horizontal = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+              ) {
+                VectorGlobeIcon(color = if (webSearchEnabled) p.accentText else p.muted, size = 14.dp)
+                Text(
+                  text = if (webSearchEnabled) "Поиск: Вкл" else "Поиск: Авто",
+                  fontSize = 11.5.sp,
+                  fontWeight = if (webSearchEnabled) FontWeight.SemiBold else FontWeight.Medium,
+                  color = if (webSearchEnabled) p.accentText else p.muted,
+                  maxLines = 1
+                )
+              }
+              // Thinking mode toggle: Думать: Авто / Вкл / Выкл
+              val thinkOn = thinkMode == "on"
+              val thinkOff = thinkMode == "off"
+              Row(
+                modifier = Modifier
+                  .height(36.dp)
+                  .clip(RoundedCornerShape(999.dp))
+                  .background(if (thinkOn) p.accentSoft else p.surface)
+                  .border(1.dp, if (thinkOn) p.accent else p.border, RoundedCornerShape(999.dp))
+                  .clickable {
+                    thinkMode = when (thinkMode) {
+                      "auto" -> "on"
+                      "on" -> "off"
+                      else -> "auto"
+                    }
+                  }
+                  .padding(horizontal = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+              ) {
+                VectorBulbIcon(
+                  color = if (thinkOn) p.accentText else if (thinkOff) p.muted.copy(alpha = 0.55f) else p.muted,
+                  size = 14.dp
+                )
+                Text(
+                  text = when (thinkMode) {
+                    "on" -> "Думать: Вкл"
+                    "off" -> "Думать: Выкл"
+                    else -> "Думать: Авто"
+                  },
+                  fontSize = 11.5.sp,
+                  fontWeight = if (thinkOn) FontWeight.SemiBold else FontWeight.Medium,
+                  color = if (thinkOn) p.accentText else if (thinkOff) p.muted.copy(alpha = 0.6f) else p.muted,
+                  maxLines = 1
+                )
+              }
+            }
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              // Vector mic button
               Box(
                 modifier = Modifier
-                  .size(38.dp)
+                  .size(36.dp)
                   .clip(CircleShape)
-                  .background(p.accent)
-                  .clickable { sendMessage(inputText) },
+                  .background(p.surface)
+                  .border(1.dp, p.border, CircleShape)
+                  .clickable {
+                    try {
+                      val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите...")
+                      }
+                      speechLauncher.launch(intent)
+                    } catch (_: Exception) {}
+                  },
                 contentAlignment = Alignment.Center
               ) {
-                Text("↑", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                VectorMicIcon(color = p.text, size = 16.dp)
+              }
+              if (isGenerating) {
+                Box(
+                  modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(p.danger)
+                    .clickable { genJob?.cancel() },
+                  contentAlignment = Alignment.Center
+                ) {
+                  Text("■", fontSize = 14.sp, color = Color.White)
+                }
+              } else {
+                Box(
+                  modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(p.ctaBg)
+                    .clickable { sendMessage(inputText) },
+                  contentAlignment = Alignment.Center
+                ) {
+                  VectorArrowUpIcon(color = p.ctaFg, size = 17.dp)
+                }
               }
             }
           }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(5.dp))
         Text(
-          "ИИ может ошибаться. Важное лучше проверить.",
+          "Murr может ошибаться. Проверяйте важное.",
           fontSize = 11.sp,
           color = p.muted,
           textAlign = TextAlign.Center
@@ -1956,7 +3028,7 @@ fun ChatScreen(
           modifier = Modifier
             .fillMaxSize()
             .offset { IntOffset(((1f - settingsProgress) * widthPx).roundToInt(), 0) }
-            .background(p.bg)
+            .background(if (p.isLiquid) Color(if (p.isDark) 0xFA0C1D16 else 0xFAEAF3EC) else p.bg)
             .pointerInput(widthPx) {
               detectHorizontalDragGestures(
                 onDragEnd = {
@@ -2000,7 +3072,7 @@ fun ChatScreen(
               .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
           ) {
-            // Theme card
+            // Theme & Liquid Glass UI style card
             Card(
               colors = CardDefaults.cardColors(containerColor = p.elevated),
               shape = RoundedCornerShape(16.dp),
@@ -2014,8 +3086,8 @@ fun ChatScreen(
                   Button(
                     onClick = { onSetDarkTheme(false) },
                     colors = ButtonDefaults.buttonColors(
-                      containerColor = if (!p.isDark) p.accent else p.surface,
-                      contentColor = if (!p.isDark) Color.White else p.muted
+                      containerColor = if (!p.isDark) p.ctaBg else p.surface,
+                      contentColor = if (!p.isDark) p.ctaFg else p.muted
                     ),
                     shape = RoundedCornerShape(11.dp),
                     modifier = Modifier.weight(1f)
@@ -2023,12 +3095,34 @@ fun ChatScreen(
                   Button(
                     onClick = { onSetDarkTheme(true) },
                     colors = ButtonDefaults.buttonColors(
-                      containerColor = if (p.isDark) p.accent else p.surface,
-                      contentColor = if (p.isDark) Color.White else p.muted
+                      containerColor = if (p.isDark) p.ctaBg else p.surface,
+                      contentColor = if (p.isDark) p.ctaFg else p.muted
                     ),
                     shape = RoundedCornerShape(11.dp),
                     modifier = Modifier.weight(1f)
                   ) { Text("Тёмная", fontSize = 13.sp) }
+                }
+
+                Text("Стиль интерфейса", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = p.text)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                  Button(
+                    onClick = { onSetUiStyle("liquid") },
+                    colors = ButtonDefaults.buttonColors(
+                      containerColor = if (uiStyle == "liquid") p.ctaBg else p.surface,
+                      contentColor = if (uiStyle == "liquid") p.ctaFg else p.muted
+                    ),
+                    shape = RoundedCornerShape(11.dp),
+                    modifier = Modifier.weight(1f)
+                  ) { Text("✨ Liquid Glass", fontSize = 12.5.sp) }
+                  Button(
+                    onClick = { onSetUiStyle("classic") },
+                    colors = ButtonDefaults.buttonColors(
+                      containerColor = if (uiStyle == "classic") p.ctaBg else p.surface,
+                      contentColor = if (uiStyle == "classic") p.ctaFg else p.muted
+                    ),
+                    shape = RoundedCornerShape(11.dp),
+                    modifier = Modifier.weight(1f)
+                  ) { Text("Классический", fontSize = 12.5.sp) }
                 }
               }
             }
@@ -2049,9 +3143,15 @@ fun ChatScreen(
                 ) {
                   Text("Пул памяти сети", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = p.text)
                   Text(
-                    text = if (poolStats != null) "Узлов онлайн: ${poolStats!!.nodesOnline}" else "Нет данных",
+                    text = if (poolStats != null) {
+                      val g = poolStats!!.hostGpu
+                      if (g.isNotBlank()) "Узлов онлайн: ${poolStats!!.nodesOnline} · $g"
+                      else "Узлов онлайн: ${poolStats!!.nodesOnline}"
+                    } else "Нет связи с хостом",
                     fontSize = 11.5.sp,
-                    color = p.muted
+                    color = p.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                   )
                 }
                 Row(
@@ -2090,6 +3190,142 @@ fun ChatScreen(
                 ) {
                   Text("● VRAM: ${poolStats?.let { formatMemGb(it.vramMb) } ?: "—"}", fontSize = 12.sp, color = p.text)
                   Text("● ОЗУ: ${poolStats?.let { formatMemGb(it.ramMb) } ?: "—"}", fontSize = 12.sp, color = p.text)
+                }
+              }
+            }
+
+            // OpenAI-compatible API keys management card
+            Card(
+              colors = CardDefaults.cardColors(containerColor = p.elevated),
+              shape = RoundedCornerShape(16.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, p.border, RoundedCornerShape(16.dp))
+            ) {
+              Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Text("🔑 OpenAI-совместимый API", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = p.text)
+                  Text("${apiKeys.size} / 5", fontSize = 11.5.sp, color = p.muted)
+                }
+                Text(
+                  "Подключайте murr AI в Cursor, Cline, ботах и Python через /v1/chat/completions.",
+                  fontSize = 12.sp,
+                  color = p.muted
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                  OutlinedTextField(
+                    value = newKeyLabel,
+                    onValueChange = { newKeyLabel = it },
+                    placeholder = { Text("Название ключа (напр. Bot)", fontSize = 12.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(11.dp),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 12.5.sp),
+                    modifier = Modifier.weight(1f)
+                  )
+                  Button(
+                    enabled = !apiKeysLoading,
+                    onClick = {
+                      scope.launch {
+                        apiKeysLoading = true
+                        val (ok, msg) = createApiKeyOnServer(serverAddr, authToken, newKeyLabel.trim())
+                        apiKeysMsg = msg
+                        if (ok) {
+                          newKeyLabel = ""
+                          val (err, keys) = fetchApiKeys(serverAddr, authToken)
+                          apiKeysErr = err
+                          apiKeys = keys
+                        }
+                        apiKeysLoading = false
+                      }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = p.ctaBg, contentColor = p.ctaFg),
+                    shape = RoundedCornerShape(11.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                  ) { Text("+ Создать", fontSize = 12.sp) }
+                }
+                if (apiKeysMsg.isNotBlank()) {
+                  Text(apiKeysMsg, fontSize = 11.5.sp, color = p.accentText)
+                }
+                apiKeysErr?.let { err ->
+                  Text(err, fontSize = 11.5.sp, color = p.danger)
+                }
+                apiKeys.forEach { k ->
+                  Row(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(10.dp))
+                      .background(p.surface)
+                      .border(1.dp, p.border, RoundedCornerShape(10.dp))
+                      .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                  ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(
+                        "${k.label} · ${k.requestsCount} запр. · ${k.tokensUsed} ток.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = p.text
+                      )
+                      Text(
+                        k.key,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = p.accentText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                      Text(
+                        "Копир.",
+                        fontSize = 11.5.sp,
+                        color = p.accentText,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(6.dp))
+                          .clickable {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("murr_api_key", k.key))
+                            apiKeysMsg = "✓ Ключ скопирован"
+                          }
+                          .padding(4.dp)
+                      )
+                      Text(
+                        "✕",
+                        fontSize = 12.sp,
+                        color = p.danger,
+                        modifier = Modifier
+                          .clickable {
+                            scope.launch {
+                              deleteApiKeyOnServer(serverAddr, authToken, k.key)
+                              val (err, keys) = fetchApiKeys(serverAddr, authToken)
+                              apiKeysErr = err
+                              apiKeys = keys
+                            }
+                          }
+                          .padding(4.dp)
+                      )
+                    }
+                  }
+                }
+                val baseV1 = RpcService.normalizeBaseUrl(serverAddr).trimEnd('/') + "/v1"
+                val sampleK = apiKeys.firstOrNull()?.key ?: "murr_sk_ваш_ключ"
+                SelectionContainer {
+                  Text(
+                    "base_url=\"$baseV1\"\napi_key=\"$sampleK\"\nmodel=\"murr-ai\"",
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = p.muted,
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(8.dp))
+                      .background(p.surface)
+                      .padding(8.dp)
+                  )
                 }
               }
             }
@@ -2134,8 +3370,8 @@ fun ChatScreen(
                     systemPrompt = it
                     prefs.edit().putString("system_prompt", it).apply()
                   },
-                  label = { Text("Системный промпт (характер murr AI)", fontSize = 12.sp) },
-                  placeholder = { Text("Оставьте пустым для стандартного...", fontSize = 12.sp) },
+                  label = { Text("Свой системный промпт (необязательно)", fontSize = 12.sp) },
+                  placeholder = { Text("Оставьте пустым для стандартного характера...", fontSize = 12.sp) },
                   minLines = 2,
                   maxLines = 4,
                   shape = RoundedCornerShape(12.dp),
@@ -2229,10 +3465,10 @@ fun ChatScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                   Button(
                     onClick = { onApplyWorker() },
-                    colors = ButtonDefaults.buttonColors(containerColor = p.accent),
+                    colors = ButtonDefaults.buttonColors(containerColor = p.ctaBg, contentColor = p.ctaFg),
                     shape = RoundedCornerShape(11.dp),
                     modifier = Modifier.weight(1f)
-                  ) { Text("Применить", fontSize = 13.sp, color = Color.White) }
+                  ) { Text("Применить", fontSize = 13.sp, color = p.ctaFg) }
                   OutlinedButton(
                     onClick = { showLogs = true },
                     shape = RoundedCornerShape(11.dp)
@@ -2249,10 +3485,11 @@ fun ChatScreen(
         modifier = Modifier
           .align(Alignment.TopEnd)
           .windowInsetsPadding(WindowInsets.systemBars)
-          .padding(horizontal = 16.dp, vertical = 14.dp)
+          .padding(horizontal = 16.dp, vertical = 11.dp)
           .size(38.dp)
           .clip(CircleShape)
-          .background(p.accentSoft)
+          .background(p.elevated)
+          .border(1.dp, p.border, CircleShape)
           .clickable {
             if (settingsProgress < 0.5f) openSettings() else closeSettings()
           },
@@ -2261,7 +3498,7 @@ fun ChatScreen(
         MorphingSettingsArrowIcon(
           progress = settingsProgress,
           color = p.accentText,
-          size = 20.dp
+          size = 19.dp
         )
       }
     }
@@ -2270,7 +3507,7 @@ fun ChatScreen(
   if (showLogs) {
     AlertDialog(
       onDismissRequest = { showLogs = false },
-      containerColor = p.elevated,
+      containerColor = if (p.isLiquid) Color(if (p.isDark) 0xFF122820 else 0xFFF5FBF7) else p.elevated,
       confirmButton = { TextButton(onClick = { showLogs = false }) { Text("Закрыть", color = p.accentText) } },
       title = { Text("Лог воркера и туннеля", color = p.text) },
       text = {
@@ -2281,6 +3518,175 @@ fun ChatScreen(
         }
       }
     )
+  }
+}
+
+@Composable
+private fun VectorMenuIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val sw = w * 0.11f
+    drawLine(color, Offset(w * 0.18f, h * 0.34f), Offset(w * 0.82f, h * 0.34f), sw, StrokeCap.Round)
+    drawLine(color, Offset(w * 0.18f, h * 0.66f), Offset(w * 0.65f, h * 0.66f), sw, StrokeCap.Round)
+  }
+}
+
+@Composable
+private fun VectorEditIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val sw = w * 0.1f
+    val path = Path().apply {
+      moveTo(w * 0.22f, h * 0.78f)
+      lineTo(w * 0.26f, h * 0.56f)
+      lineTo(w * 0.68f, h * 0.14f)
+      lineTo(w * 0.86f, h * 0.32f)
+      lineTo(w * 0.44f, h * 0.74f)
+      close()
+    }
+    drawPath(path, color = color, style = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawLine(color, Offset(w * 0.55f, h * 0.84f), Offset(w * 0.86f, h * 0.84f), sw, StrokeCap.Round)
+  }
+}
+
+@Composable
+private fun VectorStarIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val cx = this.size.width / 2f
+    val cy = this.size.height / 2f
+    val r = this.size.minDimension * 0.45f
+    val ri = r * 0.30f
+    val star = Path().apply {
+      moveTo(cx, cy - r)
+      lineTo(cx + ri, cy - ri)
+      lineTo(cx + r, cy)
+      lineTo(cx + ri, cy + ri)
+      lineTo(cx, cy + r)
+      lineTo(cx - ri, cy + ri)
+      lineTo(cx - r, cy)
+      lineTo(cx - ri, cy - ri)
+      close()
+    }
+    drawPath(star, color = color, style = Stroke(width = this.size.minDimension * 0.11f, join = StrokeJoin.Round))
+  }
+}
+
+@Composable
+private fun VectorChevronDownIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val p = Path().apply {
+      moveTo(w * 0.22f, h * 0.36f)
+      lineTo(w * 0.50f, h * 0.66f)
+      lineTo(w * 0.78f, h * 0.36f)
+    }
+    drawPath(p, color = color, style = Stroke(width = w * 0.13f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+  }
+}
+
+@Composable
+private fun VectorPaperclipIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val sw = w * 0.095f
+    val clip = Path().apply {
+      moveTo(w * 0.76f, h * 0.42f)
+      lineTo(w * 0.44f, h * 0.74f)
+      cubicTo(w * 0.31f, h * 0.87f, w * 0.13f, h * 0.69f, w * 0.26f, h * 0.56f)
+      lineTo(w * 0.62f, h * 0.20f)
+      cubicTo(w * 0.72f, h * 0.10f, w * 0.87f, h * 0.25f, w * 0.77f, h * 0.35f)
+      lineTo(w * 0.44f, h * 0.68f)
+      cubicTo(w * 0.39f, h * 0.73f, w * 0.31f, h * 0.65f, w * 0.36f, h * 0.60f)
+      lineTo(w * 0.65f, h * 0.31f)
+    }
+    drawPath(clip, color = color, style = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+  }
+}
+
+@Composable
+private fun VectorGlobeIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val cx = this.size.width / 2f
+    val cy = this.size.height / 2f
+    val r = this.size.minDimension * 0.42f
+    val sw = this.size.minDimension * 0.09f
+    drawCircle(color = color, radius = r, center = Offset(cx, cy), style = Stroke(width = sw))
+    drawLine(color, Offset(cx - r * 0.92f, cy - r * 0.32f), Offset(cx + r * 0.92f, cy - r * 0.32f), sw, StrokeCap.Round)
+    drawLine(color, Offset(cx - r * 0.92f, cy + r * 0.32f), Offset(cx + r * 0.92f, cy + r * 0.32f), sw, StrokeCap.Round)
+    val arc1 = Path().apply {
+      moveTo(cx, cy - r)
+      cubicTo(cx - r * 0.52f, cy - r * 0.4f, cx - r * 0.52f, cy + r * 0.4f, cx, cy + r)
+    }
+    val arc2 = Path().apply {
+      moveTo(cx, cy - r)
+      cubicTo(cx + r * 0.52f, cy - r * 0.4f, cx + r * 0.52f, cy + r * 0.4f, cx, cy + r)
+    }
+    drawPath(arc1, color = color, style = Stroke(width = sw))
+    drawPath(arc2, color = color, style = Stroke(width = sw))
+  }
+}
+
+@Composable
+private fun VectorBulbIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val cx = w / 2f
+    val sw = w * 0.10f
+    drawCircle(
+      color = color,
+      radius = w * 0.28f,
+      center = Offset(cx, h * 0.38f),
+      style = Stroke(width = sw)
+    )
+    drawLine(color, Offset(cx - w * 0.14f, h * 0.72f), Offset(cx + w * 0.14f, h * 0.72f), sw, StrokeCap.Round)
+    drawLine(color, Offset(cx - w * 0.10f, h * 0.86f), Offset(cx + w * 0.10f, h * 0.86f), sw, StrokeCap.Round)
+  }
+}
+
+@Composable
+private fun VectorMicIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val cx = w / 2f
+    val sw = w * 0.1f
+    val cap = Path().apply {
+      moveTo(cx - w * 0.14f, h * 0.48f)
+      lineTo(cx - w * 0.14f, h * 0.25f)
+      cubicTo(cx - w * 0.14f, h * 0.12f, cx + w * 0.14f, h * 0.12f, cx + w * 0.14f, h * 0.25f)
+      lineTo(cx + w * 0.14f, h * 0.48f)
+      cubicTo(cx + w * 0.14f, h * 0.61f, cx - w * 0.14f, h * 0.61f, cx - w * 0.14f, h * 0.48f)
+      close()
+    }
+    drawPath(cap, color = color, style = Stroke(width = sw, join = StrokeJoin.Round))
+    val cup = Path().apply {
+      moveTo(w * 0.22f, h * 0.46f)
+      cubicTo(w * 0.22f, h * 0.78f, w * 0.78f, h * 0.78f, w * 0.78f, h * 0.46f)
+    }
+    drawPath(cup, color = color, style = Stroke(width = sw, cap = StrokeCap.Round))
+    drawLine(color, Offset(cx, h * 0.72f), Offset(cx, h * 0.88f), sw, StrokeCap.Round)
+  }
+}
+
+@Composable
+private fun VectorArrowUpIcon(color: Color, size: Dp) {
+  Canvas(modifier = Modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val cx = w / 2f
+    val sw = w * 0.13f
+    drawLine(color, Offset(cx, h * 0.80f), Offset(cx, h * 0.22f), sw, StrokeCap.Round)
+    val head = Path().apply {
+      moveTo(w * 0.24f, h * 0.46f)
+      lineTo(cx, h * 0.20f)
+      lineTo(w * 0.76f, h * 0.46f)
+    }
+    drawPath(head, color = color, style = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
   }
 }
 
@@ -2304,21 +3710,18 @@ private fun MorphingSettingsArrowIcon(
       val gearScale = 1f - 0.42f * t
       rotate(degrees = 90f * t, pivot = Offset(cx, cy)) {
         scale(scale = gearScale, pivot = Offset(cx, cy)) {
-          // Outer ring
           drawCircle(
             color = gearColor,
             radius = r * 0.54f,
             center = Offset(cx, cy),
             style = Stroke(width = strokeW)
           )
-          // Inner hole
           drawCircle(
             color = gearColor,
             radius = r * 0.22f,
             center = Offset(cx, cy),
             style = Stroke(width = strokeW * 0.85f)
           )
-          // 8 teeth
           for (i in 0 until 8) {
             val angle = i * (PI / 4.0)
             val x1 = cx + (r * 0.58f * cos(angle)).toFloat()
@@ -2344,7 +3747,6 @@ private fun MorphingSettingsArrowIcon(
       val arrowScale = 0.58f + 0.42f * t
       rotate(degrees = -90f * (1f - t), pivot = Offset(cx, cy)) {
         scale(scale = arrowScale, pivot = Offset(cx, cy)) {
-          // Horizontal shaft
           drawLine(
             color = arrowColor,
             start = Offset(cx - r * 0.65f, cy),
@@ -2352,7 +3754,6 @@ private fun MorphingSettingsArrowIcon(
             strokeWidth = strokeW * 1.05f,
             cap = StrokeCap.Round
           )
-          // Right chevron head
           val head = Path().apply {
             moveTo(cx + r * 0.14f, cy - r * 0.46f)
             lineTo(cx + r * 0.66f, cy)
@@ -2380,15 +3781,31 @@ private fun StarterCard(
 ) {
   Column(
     modifier = modifier
-      .clip(RoundedCornerShape(16.dp))
+      .clip(RoundedCornerShape(18.dp))
       .background(p.elevated)
-      .border(1.dp, p.border, RoundedCornerShape(16.dp))
+      .border(1.dp, p.border, RoundedCornerShape(18.dp))
       .clickable(onClick = onClick)
       .padding(14.dp),
-    verticalArrangement = Arrangement.spacedBy(6.dp)
+    verticalArrangement = Arrangement.spacedBy(7.dp)
   ) {
-    Text(icon, fontSize = 17.sp, color = p.accentText)
-    Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.text)
-    Text(sub, fontSize = 12.sp, color = p.muted)
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Box(
+        modifier = Modifier
+          .size(30.dp)
+          .clip(RoundedCornerShape(9.dp))
+          .background(p.accentSoft)
+          .border(1.dp, p.border, RoundedCornerShape(9.dp)),
+        contentAlignment = Alignment.Center
+      ) {
+        Text(icon, fontSize = 14.sp, color = p.accentText)
+      }
+      Text("↗", fontSize = 12.sp, color = p.muted)
+    }
+    Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(sub, fontSize = 11.5.sp, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
   }
 }

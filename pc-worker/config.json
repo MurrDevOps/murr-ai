@@ -1,0 +1,9 @@
+{
+  "server_url": "http://127.0.0.1:7860",
+  "become_worker": false,
+  "device": "CUDA0",
+  "alloc_mem_mb": 4608,
+  "alloc_threads": 12,
+  "use_cache": true,
+  "theme": "dark"
+}

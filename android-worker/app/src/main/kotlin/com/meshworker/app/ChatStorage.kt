@@ -5,10 +5,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
+data class SearchSource(
+  val title: String,
+  val url: String
+)
+
 data class ChatMsg(
   val role: String,
   val content: String,
-  val meta: String = ""
+  val meta: String = "",
+  val sources: List<SearchSource> = emptyList(),
+  val imageBase64: String? = null,
+  val thinking: String = "",
+  val thinkingSec: Double = 0.0,
+  val isThinking: Boolean = false
 )
 
 data class ChatSession(
@@ -37,11 +47,22 @@ object ChatStorage {
         val msgs = mutableListOf<ChatMsg>()
         for (j in 0 until msgsArr.length()) {
           val m = msgsArr.getJSONObject(j)
+          val srcArr = m.optJSONArray("sources")
+          val sources = mutableListOf<SearchSource>()
+          if (srcArr != null) {
+            for (k in 0 until srcArr.length()) {
+              val s = srcArr.optJSONObject(k) ?: continue
+              sources.add(SearchSource(s.optString("title", "Источник"), s.optString("url", "")))
+            }
+          }
           msgs.add(
             ChatMsg(
               role = m.optString("role", "user"),
               content = m.optString("content", ""),
-              meta = m.optString("meta", "")
+              meta = m.optString("meta", ""),
+              sources = sources,
+              thinking = m.optString("thinking", ""),
+              thinkingSec = m.optDouble("thinkingSec", 0.0)
             )
           )
         }
@@ -74,6 +95,20 @@ object ChatStorage {
           mo.put("role", m.role)
           mo.put("content", m.content)
           if (m.meta.isNotEmpty()) mo.put("meta", m.meta)
+          if (m.thinking.isNotEmpty()) {
+            mo.put("thinking", m.thinking)
+            if (m.thinkingSec > 0.0) mo.put("thinkingSec", m.thinkingSec)
+          }
+          if (m.sources.isNotEmpty()) {
+            val sa = JSONArray()
+            m.sources.forEach { s ->
+              sa.put(JSONObject().apply {
+                put("title", s.title)
+                put("url", s.url)
+              })
+            }
+            mo.put("sources", sa)
+          }
           msgsArr.put(mo)
         }
         obj.put("messages", msgsArr)

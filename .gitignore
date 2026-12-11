@@ -12,11 +12,21 @@ signing.properties
 chat_logs/
 *.log
 
-# Модели и бинарные сборки
+# Модели, бинарные сборки и локальные временные файлы
 *.gguf
 *.bin
 *.exe
 *.apk
+murr-ai-lightning.zip
+tools/
+models/
+outputs/
+data/
+mesh_policy.json
+workers.txt
+HANDOFF.md
+REPORT.md
+shutdown_pc.bat
 !android-worker/gradlew
 pc-worker/dist/
 pc-worker/build/

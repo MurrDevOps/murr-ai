@@ -82,16 +82,17 @@ class RpcService : Service() {
       return if (trimmed.contains(":")) "http://$trimmed" else "http://$trimmed:7860"
     }
 
+    private val CONTAINER_BRIDGE_REGEX = Regex("^http://172\\.(1[6-9]|2\\d|3[01])\\.")
+
     fun fetchBeaconUrls(): List<String> {
-      val directUrls = mutableListOf<String>()
-      val cfUrls = mutableListOf<String>()
+      val orderedUrls = mutableListOf<String>()
       val tsTargets = mutableListOf<String>()
       try {
         val conn = (URL("https://ntfy.sh/$MURR_BEACON_TOPIC/json?poll=1&since=all").openConnection() as HttpURLConnection).apply {
           requestMethod = "GET"
           connectTimeout = 4500
           readTimeout = 4500
-          setRequestProperty("User-Agent", "murr-AI-Android/1.0")
+          setRequestProperty("User-Agent", "murr-AI-Android/1.4")
         }
         val code = conn.responseCode
         val body = if (code in 200..299) conn.inputStream.bufferedReader(Charsets.UTF_8).readText() else ""
@@ -103,22 +104,34 @@ class RpcService : Service() {
               val evt = JSONObject(ln)
               if (evt.optString("event") != "message") continue
               val msg = evt.optString("message", "")
+              var entryCf = ""
+              val entryDirect = mutableListOf<String>()
               try {
                 val payload = JSONObject(msg)
                 if (payload.optString("role") == "vault_only") continue
                 val tst = payload.optString("tsnet_target", "").trim()
                 if (tst.isNotEmpty() && !tsTargets.contains(tst)) tsTargets.add(tst)
+                val pub = payload.optString("public_url", "").trim()
+                if (pub.startsWith("http://") || pub.startsWith("https://")) entryCf = pub
                 val arr = payload.optJSONArray("direct_urls")
                 if (arr != null) {
                   for (i in 0 until arr.length()) {
                     val du = arr.optString(i, "").trim()
-                    if (du.startsWith("http://") && !directUrls.contains(du)) directUrls.add(du)
+                    if (du.startsWith("http://") && !CONTAINER_BRIDGE_REGEX.containsMatchIn(du)) {
+                      entryDirect.add(du)
+                    }
                   }
                 }
               } catch (_: Exception) {}
-              val m = TRY_CF_REGEX.find(msg)
-              if (m != null && !cfUrls.contains(m.value)) {
-                cfUrls.add(m.value)
+              if (entryCf.isEmpty()) {
+                val m = TRY_CF_REGEX.find(msg)
+                if (m != null) entryCf = m.value
+              }
+              if (entryCf.isNotEmpty() && !orderedUrls.contains(entryCf)) {
+                orderedUrls.add(entryCf)
+              }
+              for (du in entryDirect) {
+                if (!orderedUrls.contains(du)) orderedUrls.add(du)
               }
             } catch (_: Exception) {}
           }
@@ -127,7 +140,7 @@ class RpcService : Service() {
       if (tsTargets.isNotEmpty()) {
         TsnetBridge.setDynamicTargets(tsTargets.take(4))
       }
-      return (directUrls.take(4) + cfUrls.take(4))
+      return orderedUrls.take(8)
     }
 
     fun getLanBroadcastAddrs(): List<String> {

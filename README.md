@@ -3,10 +3,11 @@
 > **Русский** | [English](#english)
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-teal.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.2.0-2F8476.svg)](https://github.com/MurrDevOps/murr-ai/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android%20%7C%20Web-1f2937.svg)](#скачать-и-запустить-в-1-клик)
+[![Release](https://img.shields.io/badge/Release-v1.4.0-2F8476.svg)](https://github.com/MurrDevOps/murr-ai/releases/latest)
+[![Telegram](https://img.shields.io/badge/Telegram-@MurrAI__Network-26A5E4.svg)](https://t.me/MurrAI_Network)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android%20%7C%20Web%20%7C%20Kaggle-1f2937.svg)](#скачать-и-запустить-в-1-клик)
 
-**murr AI** — открытая распределённая P2P-платформа для бесплатного и безлимитного общения с крупными локальными языковыми моделями (`llama.cpp` + `ggml-rpc`).
+**murr AI** — открытая распределённая P2P-платформа для бесплатного и безлимитного общения с крупными локальными языковыми моделями (`llama.cpp` + `ggml-rpc` + `Qwen4-35B-A3B` Vision).
 
 Вместо дорогих облачных подписок и закрытых серверов участники сети объединяют небольшую часть свободной видеопамяти (VRAM) и оперативной памяти (RAM) своих ПК и смартфонов в общий пул, получая взамен **быстрый и безлимитный доступ к мощному ИИ**.
 
@@ -18,8 +19,9 @@
 
 | Платформа | Скачать | Размер | Что внутри |
 | :--- | :--- | :--- | :--- |
-| **Windows 10/11 (x64)** | [**↓ Скачать murr-AI.exe**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/murr-AI.exe) | ~73.5 МБ | Десктопный чат, встроенный P2P (`tsnet`), GPU/CPU-воркер, авто-резервный хост, автозапуск |
-| **Android 8+ (arm64)** | [**↓ Скачать MeshWorker.apk**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/MeshWorker.apk) | ~16.5 МБ | Подписанное релизное приложение, чат, встроенный P2P (`tsnet`), фоновый RPC-воркер |
+| **Windows 10/11 (x64)** | [**↓ Скачать murr-AI.exe**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/murr-AI.exe) | ~77 МБ | Десктопный чат (Liquid Glass + Classic), встроенный P2P (`tsnet`), GPU/CPU-воркер, авто-резервный хост, автозапуск |
+| **Android 8+ (arm64)** | [**↓ Скачать MeshWorker.apk**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/MeshWorker.apk) | ~17.4 МБ | Подписанное релизное приложение (Liquid Glass + Classic), чат, Vision, голосовой ввод/TTS, встроенный P2P (`tsnet`), фоновый воркер |
+| **Облачный сервер (Kaggle / Colab)** | [**📓 murr_ai_kaggle.ipynb**](murr_ai_kaggle.ipynb) | ~130 КБ | Запуск хоста в 1 клик на бесплатных `2×T4` (30 ГБ VRAM) на Kaggle или `T4` в Google Colab с публичной ссылкой Cloudflare |
 
 **Как начать за 30 секунд:**
 1. Скачайте и запустите `murr-AI.exe` (Windows) или установите `MeshWorker.apk` (Android).
@@ -36,7 +38,11 @@
 - **Автономная живучая сеть (Floating Host)** — сеть не привязана к одному компьютеру. Если главный ПК выключен или переведён в тихий режим «Только Хранилище (0% GPU)», резервный ПК-узел с моделью автоматически подхватывает генерацию, а все чаты и отзывы синхронизируются обратно в Хранилище, когда главный узел возвращается в сеть.
 - **Отвечает всем одновременно + авто-масштабирование** — движок работает в режиме `Continuous Batching` (`--cont-batching`) и автоматически увеличивает число параллельных слотов ответов (`-np 4 → 6 → 8 → 12`) по мере роста пула памяти и видеокарт в сети. Если локальные слоты заняты, запросы переливаются на свободные ПК-хосты или встают в справедливую FIFO-очередь с живым счётчиком позиции (`⏳ В очереди`).
 - **Криптографическая защита владельца (Ed25519)** — сеть остаётся автономной, но её невозможно угнать. Управление глобальной моделью, кик/бан узлов, режим `0% GPU` и просмотр админ-панели защищены подписью Ed25519 (`admin_secret.key` хранится только у владельца и никогда не попадает в сборки).
-- **Удобный чат для реальной работы** — подсветка кода, LaTeX-формулы, **прикрепление текстовых файлов и исходного кода (📎)** прямо в диалог (Web, Windows, Android), личная история чатов с облачным бэкапом, тёмная/светлая тема, обратная связь и автопроверка обновлений (`/api/version`).
+- **Новый интерфейс Liquid Glass + Классический** — современный полупрозрачный дизайн с плавными переходами и переключателем стиля и темы в настройках на всех платформах (Web, Windows, Android).
+- **Умные размышления (`Думать: Авто / Вкл / Выкл`)** — на простые сообщения модель отвечает мгновенно, а на код, математику и сложные задачи сама включает режим обдумывания с живой сворачиваемой плашкой (`Думаю...` → `Размышляла X с`).
+- **Поиск в интернете + Зрение (Vision)** — кнопка `Поиск: Авто / Вкл` (модель сама решает, когда искать свежие данные через `web_search` и показывает кликабельные источники) + загрузка и распознавание изображений (`mmproj`).
+- **OpenAI-совместимый API (`/v1/chat/completions`)** — личные API-ключи (`murr_sk_...`) для подключения к **OpenCode, Cursor, Cline, Continue** и своим скриптам с кэшированием KV-промпта (`--cache-reuse`) и поддержкой `tool_calls`.
+- **Удобный чат для реальной работы** — подсветка кода, LaTeX-формулы, прикрепление фото и файлов кода (📎), голосовой ввод и озвучка (TTS), экспорт диалога в `.md`, обратная связь с ответами от администратора, личная история чатов и автопроверка обновлений (`/api/version`).
 
 ---
 
@@ -110,19 +116,20 @@ Instead of paying for closed cloud APIs, participants contribute a small slice o
 
 You do **not** need to download the source code ZIP or install Python — grab a single self-contained binary from **GitHub Releases**:
 
-- **Windows 10/11 (x64):** [**↓ Download murr-AI.exe**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/murr-AI.exe) (~73.5 MB)
-- **Android 8+ (arm64):** [**↓ Download MeshWorker.apk**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/MeshWorker.apk) (~16.5 MB, release-signed)
+- **Windows 10/11 (x64):** [**↓ Download murr-AI.exe**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/murr-AI.exe) (~77 MB)
+- **Android 8+ (arm64):** [**↓ Download MeshWorker.apk**](https://github.com/MurrDevOps/murr-ai/releases/latest/download/MeshWorker.apk) (~17.4 MB, release-signed)
+- **Cloud Host (Kaggle `2×T4` / Google Colab):** [**📓 murr_ai_kaggle.ipynb**](murr_ai_kaggle.ipynb) (1-click GPU host with Cloudflare Tunnel)
 
 Just launch the app, create a username + password, pick how much idle memory/VRAM you'd like to share (capped at 70%), and start chatting.
 
 ### Key Highlights
 
 - **100% Open Source (GNU AGPL-3.0)** — fully auditable server, web UI, Windows desktop app, Android app, and Go `tsnet` P2P bridge. No hidden telemetry, no miners, and no proprietary forks locking away improvements.
-- **Zero-Config Embedded P2P** — built-in Tailscale `tsnet` bridge inside both `.exe` and `.apk`, paired with strict port-level ACL isolation ([tailscale-acl.json](tailscale-acl.json): only TCP `7860` and `50052` are exposed).
-- **Self-Healing Autonomous Network (Floating Host)** — if the main PC goes offline or switches to **Vault-Only (0% GPU)** mode, any standby PC with a local `.gguf` model automatically takes over inference and syncs queued chat logs & feedback back when the primary host returns.
-- **Multi-User Concurrency & Auto-Scaling** — uses `llama.cpp` Continuous Batching (`--cont-batching`) with dynamic slot scaling (`-np 4 → 6 → 8 → 12`) based on total pool memory and connected GPUs, overflow routing to peer hosts, and a fair FIFO queue with live position updates.
-- **Cryptographic Owner Control (Ed25519)** — network administration, model switching, node kick/ban, and the admin dashboard (users & feedback) are protected by Ed25519 signatures; private keys are never bundled in releases.
-- **Feature-Rich Chat** — code highlighting, LaTeX math, **file & source code attachments (📎)** across Web, Windows, and Android, per-user cloud-synced chat history, rate limiting, Windows autostart, and automatic update notifications (`/api/version`).
+- **Liquid Glass & Classic UI** — crisp translucent green-tinted design across Web, Windows, and Android with instant light/dark and style switchers.
+- **Smart Reasoning (`Think: Auto / On / Off`)** — instant answers on casual chat, automatic deep thinking with a live collapsible thoughts card on coding, math, and analysis tasks.
+- **Web Search + Vision + OpenAI API** — autonomous web search with clickable source cards, multimodal image understanding (`Qwen4-35B-A3B` + `mmproj`), and `/v1/chat/completions` API keys (`murr_sk_...`) compatible with **OpenCode, Cursor, and Cline** with KV prompt caching.
+- **Zero-Config Embedded P2P & Cloud Beacon** — built-in Tailscale `tsnet` bridge + chronological Cloud Beacon auto-discovery across Windows and Android, paired with strict port-level ACL isolation ([tailscale-acl.json](tailscale-acl.json)).
+- **Self-Healing Autonomous Network & Ed25519 Admin** — Floating Host failover, accurate multi-GPU/multi-node pool telemetry, Continuous Batching (`--cont-batching`), and Ed25519-signed admin control.
 
 ### License
 

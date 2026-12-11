@@ -11,8 +11,8 @@ android {
     applicationId = "com.meshworker.app"
     minSdk = 26
     targetSdk = 35
-    versionCode = 2
-    versionName = "1.2.0"
+    versionCode = 4
+    versionName = "1.4.0"
 
     val tsnetKey: String = run {
       val envVal = System.getenv("MURR_TSNET_KEY")?.trim()
